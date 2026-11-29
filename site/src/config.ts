@@ -111,6 +111,7 @@ export const SUBCATEGORIES = [
   { id: 'data-structures', category: 'technology', label: '数据结构', blurb: '数据结构的概念、实现与应用。' },
   { id: 'databases', category: 'technology', label: '数据库', blurb: '数据库系统的数据模型、存储、索引、查询与事务。' },
   { id: 'programming-basics', category: 'technology', label: '编程基础', blurb: '语言与格式的基础概念：JSON、YAML、TOML、SVG、编码与序列化。' },
+  { id: 'relearn-python', category: 'technology', label: '你应该重新学python了', blurb: '跳出语法速成的表面功夫，从底层原理与工程实践重新理解 Python。' },
   { id: 'technology-unclassified', category: 'technology', label: '待归类', blurb: '暂时无法确定子类的技术文章。' },
   { id: 'arrays-strings', category: 'algorithms', label: '数组与字符串', blurb: '数组、字符串和双指针问题。' },
   { id: 'linked-lists-trees', category: 'algorithms', label: '链表与树', blurb: '链表、二叉树和递归结构。' },
@@ -187,6 +188,7 @@ export const TAGS = [
   { name: 'MyGO!!!!!', slug: 'mygo', group: 'topic', blurb: '迷子们的音乐、故事与旅途。' },
   { name: '人机交互', slug: 'hci', group: 'topic', blurb: '人与计算机交互的研究：交互设计、用户研究与 Human-AI Interaction。' },
   { name: '交互设计', slug: 'interaction-design', group: 'topic', blurb: '界面、交互方式与设计指南。' },
+  { name: '空间智能', slug: 'spatial-intelligence', group: 'topic', blurb: '从二维视觉输入中感知，推理并理解三维空间结构与几何关系。' },
   // 技术
   { name: 'LLM', slug: 'llm', group: 'tech', blurb: '大语言模型本身的行为与边界。' },
   { name: '提示词', slug: 'prompt', group: 'tech', blurb: '提示词的装配、版本与调试。' },
@@ -213,6 +215,7 @@ export const TAGS = [
   { name: 'CSS', slug: 'css', group: 'tech', blurb: '样式、布局与设计令牌。' },
   { name: 'HTML', slug: 'html', group: 'tech', blurb: '网页结构、语义化标记与静态页面。' },
   { name: 'SVG', slug: 'svg', group: 'tech', blurb: '可缩放矢量图形的坐标系、路径语法、样式与工程实践。' },
+  { name: '字符编码', slug: 'character-encoding', group: 'tech', blurb: 'ASCII、GBK、Unicode、UTF-8 与 Base64 等字符与二进制编码规范。' },
   { name: 'Node.js', slug: 'nodejs', group: 'tech', blurb: 'Node.js 运行时与工具链。' },
   { name: 'Cloudflare', slug: 'cloudflare', group: 'tech', blurb: 'Workers、KV、D1、R2 等边缘平台能力。' },
   { name: 'GitHub Actions', slug: 'github-actions', group: 'tech', blurb: 'workflow、定时任务与 CI/CD 实践。' },
@@ -345,6 +348,8 @@ export const TAGS = [
   { name: 'Google DeepMind团队·Chao Zhang 等', slug: 'deepmind-chao-zhang', group: 'source', blurb: 'Google DeepMind 与康奈尔大学的人机交互研究，作者是 Chao Zhang，Abe Davis，Chih-Wei Chen 和 Chin-Chia Hsu。' },
   { name: 'OpenAI团队', slug: 'openai-team', group: 'source', blurb: 'OpenAI 官方博客 openai.com/index 的安全与研究报告，按 OpenAI 统一署名，没有个人作者。' },
   { name: 'Anthropic团队·Runjin Chen 等', slug: 'anthropic-runjin-chen', group: 'source', blurb: 'Anthropic 团队与合作者的 Persona Vectors 研究，作者是 Runjin Chen，Andy Arditi，Henry Sleight，Owain Evans 和 Jack Lindsey。' },
+  { name: '清华团队·Diankun Wu 等', slug: 'thu-diankun-wu', group: 'source', blurb: '清华大学空间智能方向的研究，作者是 Diankun Wu，Fangfu Liu，Yi-Hsin Hung 和 Yueqi Duan，发表于 NeurIPS 2025。' },
+  { name: '斯坦福与NVIDIA·Yunfan Jiang 等', slug: 'stanford-nvidia-yunfan-jiang', group: 'source', blurb: '斯坦福大学与 NVIDIA 等机构的 VIMA 多模态机器人操作研究，作者是 Yunfan Jiang，Agrim Gupta，Zichen Zhang，Guanzhi Wang 等十人，发表于 ICML 2023。' },
 ] as const satisfies readonly { name: string; slug: string; group: TagGroupId; blurb: string }[];
 
 export type TagName = (typeof TAGS)[number]['name'];
@@ -370,6 +375,7 @@ export const SERIES = [
   { name: 'GitHub Actions 笔记', blurb: 'GitHub Actions 的用法与自动化实践。' },
   { name: '数据库基础', blurb: '跟着 CMU 15-445 从关系模型走到存储、索引、查询与事务。' },
   { name: '编程知识扫盲', blurb: 'JSON、YAML、TOML、SVG 这类日常开发绕不开的基础格式与通用概念。' },
+  { name: 'python网络编程', blurb: '从 IP、网卡与端口出发，一步步拆解套接字、协议与 Python 网络通信。' },
   { name: '东大创造情报入试', blurb: '东京大学情報理工学系研究科 創造情報学専攻 入试真题的完整拆解与实现。' },
 ] as const;
 
