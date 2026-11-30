@@ -6,9 +6,11 @@
  * 抓不到目录也照常渲染，价格显示成「—」。
  */
 import LeaderboardView from '@/components/leaderboard/LeaderboardView.svelte';
+import Icon from '@/components/ui/Icon.astro';
 import PageHeader from '@/components/ui/PageHeader.astro';
 import leaderboardRaw from '@/data/leaderboard.json';
 import Base from '@/layouts/Base.astro';
+import { withBase } from '@/lib/format';
 import { parseLeaderboard, resolveModels } from '@/lib/leaderboard';
 import { getModelCatalog } from '@/lib/models';
 
@@ -23,7 +25,17 @@ const activeCount = models.filter((model) => model.status === 'active').length;
     title="模型榜单"
     count={activeCount}
     description="近期大模型的个人评测，从夯到拉。"
-  />
+  >
+    <p class="mt-4">
+      <a
+        href={withBase('/about/')}
+        class="inline-flex items-center gap-1.5 text-[0.8125rem] text-fg-muted transition-colors hover:text-accent"
+      >
+        <Icon name="arrow-left" size={14} />
+        返回关于页
+      </a>
+    </p>
+  </PageHeader>
   <div class="container-page">
     <LeaderboardView
       client:load
