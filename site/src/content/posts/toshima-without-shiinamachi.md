@@ -6,7 +6,6 @@ category: essays
 tags: ['MyGO!!!!!', '地理', '外国文化']
 cover: './images/toshima-without-shiinamachi/cover-shiinamachi-station-north.jpg'
 coverAlt: '西武池袋线椎名町站北口外景，站房外挂着“椎名町駅”的牌子，而脚下土地的行政住居表示却是东京都丰岛区长崎一丁目（Mister0124，CC BY-SA 4.0）'
-draft: true
 subcategory: 'life-observation'
 ---
 
