@@ -31,6 +31,90 @@ export const AUTHOR = {
   location: '',
 } as const;
 
+export interface TechStackItem {
+  name: string;
+  /** 图标路径（相对 public/）。 */
+  icon: string;
+  /** 暗色主题专用的图标路径，缺省时沿用 icon。 */
+  darkIcon?: string;
+  /** 组合条目（如 HTML / CSS）的第二个图标。 */
+  secondIcon?: string;
+  /** 纯黑单色官方 SVG，在暗色模式下反相保证对比度。 */
+  invertDark?: boolean;
+  /** 简短的用途说明。 */
+  note: string;
+}
+
+export interface TechStackGroup {
+  id: string;
+  label: string;
+  items: readonly TechStackItem[];
+}
+
+/** 关于页展示的个人技术栈，按领域分组，官方彩色 SVG 存放在 public/tech/icons/。 */
+export const TECH_STACK: readonly TechStackGroup[] = [
+  {
+    id: 'languages',
+    label: '编程语言',
+    items: [
+      { name: 'Python', icon: '/tech/icons/python.svg', note: '主力语言与 Agent 工程' },
+      { name: 'JavaScript', icon: '/tech/icons/javascript.svg', note: '前端交互与工具脚本' },
+      { name: 'HTML / CSS', icon: '/tech/icons/html5.svg', secondIcon: '/tech/icons/css.svg', note: '语义结构与样式系统' },
+      { name: 'SQL', icon: '/tech/icons/sql.svg', note: '关系建模与查询' },
+      { name: 'Java', icon: '/tech/icons/java.svg', note: '面向对象与课程工程' },
+      { name: 'C / C++', icon: '/tech/icons/cpp.svg', note: '底层基础与算法实现' },
+      { name: 'LaTeX', icon: '/tech/icons/latex.svg', invertDark: true, note: '论文与数学排版' },
+    ],
+  },
+  {
+    id: 'frontend',
+    label: '前端与交互',
+    items: [
+      { name: 'Astro', icon: '/tech/icons/astro.svg', darkIcon: '/tech/icons/astro-dark.svg', note: '内容站点与岛屿架构' },
+      { name: 'Next.js', icon: '/tech/icons/nextjs.svg', note: '全栈 React 应用' },
+      { name: 'Vite', icon: '/tech/icons/vite.svg', note: '前端构建与开发服务' },
+      { name: 'Vue', icon: '/tech/icons/vue.svg', note: '组件化界面开发' },
+      { name: 'Live2D', icon: '/tech/icons/live2d.svg', note: '角色立绘与交互驱动' },
+    ],
+  },
+  {
+    id: 'backend',
+    label: '后端与数据',
+    items: [
+      { name: 'FastAPI', icon: '/tech/icons/fastapi.svg', note: 'Python 异步接口服务' },
+      { name: 'SQLite', icon: '/tech/icons/sqlite.svg', note: 'FTS5 与本地记忆存储' },
+      { name: 'Neo4j', icon: '/tech/icons/neo4j.svg', note: '角色关系与知识图谱' },
+      { name: 'PostgreSQL', icon: '/tech/icons/postgresql.svg', note: '关系型数据服务' },
+      { name: '向量检索', icon: '/tech/icons/vector-search.svg', note: 'bge-m3 / Embedding / Rerank' },
+    ],
+  },
+  {
+    id: 'ai',
+    label: 'AI 与编码工具',
+    items: [
+      { name: 'PyTorch', icon: '/tech/icons/pytorch.svg', note: '深度学习与实验' },
+      { name: 'MCP', icon: '/tech/icons/mcp.svg', invertDark: true, note: '模型工具协议接入' },
+      { name: 'Claude Code', icon: '/tech/icons/claude-code.svg', note: '终端自主编码 Agent' },
+      { name: 'Codex', icon: '/tech/icons/codex.svg', note: '沙箱代码生成与协作' },
+      { name: 'Antigravity', icon: '/tech/icons/antigravity.svg', note: '日常对话与全栈协作' },
+      { name: 'Ollama', icon: '/tech/icons/ollama.svg', invertDark: true, note: '本地模型运行与调试' },
+    ],
+  },
+  {
+    id: 'infra',
+    label: '云与工程工具',
+    items: [
+      { name: 'Cloudflare', icon: '/tech/icons/cloudflare.svg', note: 'Workers / D1 / KV / R2' },
+      { name: 'Git', icon: '/tech/icons/git.svg', note: '版本管理与分支协作' },
+      { name: 'GitHub', icon: '/tech/icons/github.svg', invertDark: true, note: '代码托管与开源项目' },
+      { name: 'GitHub Actions', icon: '/tech/icons/github-actions.svg', note: '持续构建与定时同步' },
+      { name: 'Docker', icon: '/tech/icons/docker.svg', note: '容器化开发与部署' },
+      { name: 'Linux', icon: '/tech/icons/linux.svg', note: '服务器环境与命令行' },
+      { name: 'Playwright', icon: '/tech/icons/playwright.svg', note: '浏览器自动化与视觉验收' },
+    ],
+  },
+] as const;
+
 /**
  * GitHub 账号。首页面板、动态页、项目页的实时数据都从这里取。
  * repo 用于在文章底部生成「查看源文件 / 修改历史」链接。
@@ -80,8 +164,7 @@ export const NAV_LINKS = [
   { href: '/archive/', label: '归档', match: ['/archive/'] },
   { href: '/projects/', label: '项目', match: ['/projects/'] },
   { href: '/gallery/', label: '画廊', match: ['/gallery/'] },
-  { href: '/activity/', label: '动态', match: ['/activity/'] },
-  { href: '/about/', label: '关于', match: ['/about/', '/friends/', '/card/'] },
+  { href: '/about/', label: '关于', match: ['/about/', '/activity/', '/friends/', '/card/'] },
 ] as const;
 
 export const SOCIAL_LINKS: readonly { label: string; href: string; icon: string }[] = [

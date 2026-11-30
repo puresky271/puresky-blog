@@ -70,7 +70,7 @@ const avatar = github?.user?.avatarUrl
   }
 
   <section class="container-page mt-20" aria-labelledby="now-title">
-    <SectionHeader title="此刻" id="now-title" href={withBase('/activity/')} linkLabel="GitHub 动态" />
+    <SectionHeader title="此刻" id="now-title" href={withBase('/about/#activity')} linkLabel="关于与动态" />
     <div class="bento">
       <div class="area-clock">
         <ClockCard client:load posts={calendar} />

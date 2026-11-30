@@ -101,7 +101,7 @@
 <article class="card gh-card area-activity">
   <header class="flex items-center justify-between">
     <span class="widget-label"><Icon icon={iGitCommit} size={15} />最近动态</span>
-    <a href={withBase('/activity/')} class="more">全部<Icon icon={iArrowRight} size={13} /></a>
+    <a href={withBase('/about/#activity')} class="more">全部<Icon icon={iArrowRight} size={13} /></a>
   </header>
   <div class="mt-4">
     {#if data?.events.length}
