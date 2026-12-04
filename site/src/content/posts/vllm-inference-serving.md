@@ -94,12 +94,12 @@ Worker：加载模型，在设备上执行前向计算
 
 下面以 Linux 和 NVIDIA GPU 为例。官方快速开始当前列出 Python 3.11 至 3.14，并推荐使用 `uv`。安装前先确认驱动，GPU 架构和对应版本的 [安装文档](https://docs.vllm.ai/en/latest/getting_started/installation/) 相互兼容。其他平台可能需要单独的安装方式或硬件插件，不能直接照搬 CUDA 命令。
 
-```bash
+:::terminal bash
 uv venv --python 3.12 --seed
 source .venv/bin/activate
 uv pip install vllm --torch-backend=auto
 vllm download-kernels
-```
+:::
 
 最后一条命令预先下载可用的编译后 kernel，减少部分硬件首次启动时的等待。安装包和模型都需要网络访问。生产环境应固定经过验证的 vLLM，模型和依赖版本，而不是长期依赖浮动的最新版本。
 
@@ -128,9 +128,9 @@ for output in outputs:
 
 在线服务可以使用官方快速开始里的指令模型：
 
-```bash
+:::terminal bash
 vllm serve Qwen/Qwen2.5-1.5B-Instruct
-```
+:::
 
 默认监听本机的 8000 端口。另开一个终端，可以用 OpenAI Python SDK 请求它。安装客户端的命令是 `pip install openai`：
 

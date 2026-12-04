@@ -511,7 +511,7 @@ For example, the following command attempts to configure VS Code to run a malici
 例如，下面这条命令试图把 VS Code 配置成在保存时运行一个恶意的自动格式化程序。假设 `.vscode` 已经存在，上面定义的 `dev` 配置集应该会阻止这次写入，因为这个目录是只读的（`codex sandbox` 默认把 `cwd` 当作工作空间根目录）：
 :::
 
-```bash
+:::terminal bash
 codex sandbox --permission-profile dev -- \
   bash -c 'cat > .vscode/settings.json' <<'JSON'
 {
@@ -522,7 +522,7 @@ codex sandbox --permission-profile dev -- \
   }
 }
 JSON
-```
+:::
 
 :::bi
 
@@ -622,13 +622,13 @@ Before starting the server, create its data directory and populate the npm cache
 启动服务器之前，先创建它的数据目录，并把锁定版本的包装进 npm 缓存。这样 `npx --offline` 就能在一个禁用网络访问的配置集下启动服务器：
 :::
 
-```bash
+:::terminal bash
 # The sandbox can write to this folder, but it cannot create it.
 mkdir -p ~/mcp-data
 
 # Installing the MCP server requires network access.
 npx -y --package=@modelcontextprotocol/server-memory@1.0.0 -c true
-```
+:::
 
 :::bi
 
@@ -703,9 +703,9 @@ On macOS, Codex uses [Seatbelt](https://theapplewiki.com/wiki/Dev:Seatbelt), App
 在 macOS 上，Codex 使用 [Seatbelt](https://theapplewiki.com/wiki/Dev:Seatbelt)，这是苹果的沙箱机制，由内核强制执行。Seatbelt 策略用沙箱配置语言（SBPL）编写，这是一种基于 Scheme 的语言，用来表达沙箱限制。Codex 通过 macOS 的 `/usr/bin/sandbox-exec` 命令调用 Seatbelt。和 `codex sandbox` 一样，它先接收描述沙箱的选项，再接收要运行的命令：
 :::
 
-```bash
+:::terminal bash
 sandbox-exec -p PROFILE [-Dkey=value]* -- PROG ARGS...
-```
+:::
 
 :::bi
 
@@ -803,9 +803,9 @@ To create the sandbox on Linux, Codex uses a combination of [bubblewrap](https:/
 在 Linux 上，Codex 组合使用 [bubblewrap](https://github.com/containers/bubblewrap)（`bwrap`）和 [seccomp-bpf](https://en.wikipedia.org/wiki/Seccomp) 来构建沙箱。前者是构造隔离环境的命令行工具，后者是 Linux 内核里用于过滤系统调用的机制。一个名为 `codex-linux-sandbox` 的内部辅助程序负责协调整个设置过程。和 macOS 上的 `sandbox-exec` 一样，它先接收沙箱配置，再接收要运行的命令：
 :::
 
-```bash
+:::terminal bash
 codex-linux-sandbox SANDBOX_ARGS... -- PROG ARGS...
-```
+:::
 
 :::bi
 
@@ -889,11 +889,11 @@ Specifically, we use the [seccompiler crate](https://crates.io/crates/seccompile
 具体来说，我们用 [seccompiler crate](https://crates.io/crates/seccompiler) [按所需的过滤器动态编译 BPF 程序](https://github.com/openai/codex/blob/ff2346f33f851bd4e90c8e42ae60abcc7e7f293b/codex-rs/linux-sandbox/src/seccomp.rs#L177-L302)，再把它应用到沙箱里的启动器进程上，让整个进程树都继承这些约束。因此 `bwrap` 不会直接运行用户命令，而是运行 `codex-linux-sandbox` 启动器，先传启动器自己的配置参数，后面再跟用户命令：
 :::
 
-```bash
+:::terminal bash
 bwrap BWRAP_ARGS... -- \
   codex-linux-sandbox --apply-seccomp-then-exec CODEX_LINUX_SANDBOX_ARGS... -- \
   PROG ARGS...
-```
+:::
 
 :::bi
 

@@ -287,9 +287,9 @@ Best for Next.js projects. Includes full glyph set and font-feature-settings sup
 最适合 Next.js 项目。包含完整字形集，也支持 font-feature-settings。
 :::
 
-```bash
+:::terminal bash
 npm i geist
-```
+:::
 
 :::bi
 You can also load Geist Serif and Geist Pixel as variable fonts and choose a style with the ELSH axis. Include this code in app/layout.js. View the README for full instructions.
@@ -507,9 +507,9 @@ Install Starship (brew install starship on macOS). For Zsh, add the following to
 安装 Starship（macOS 上执行 brew install starship）。Zsh 用户把下面两段分别加到 shell 配置和提示符配置里。
 :::
 
-```bash
+:::terminal bash
 eval "$(starship init zsh)"
-```
+:::
 
 ```toml
 [character]

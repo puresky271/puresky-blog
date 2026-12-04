@@ -239,9 +239,9 @@ mailbox_attempt.detail.content_dedup_skipped > 0
 
 跑一遍验证：
 
-```bash
+:::terminal bash
 py -X utf8 -m pytest test_gossip_runtime.py test_gossip_prompt_arrival.py -q
-```
+:::
 
 八套测试合跑的回归：569 passed + 114 subtests，1 failed，17 分 47 秒。那一个红的跟这次改动无关：测试把 builder 换成了 MagicMock，实现里打日志要取 `__name__`，HEAD 上就红，是“改了实现没改测试”的旧账。
 
