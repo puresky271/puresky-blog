@@ -45,8 +45,8 @@
 :root[data-read-font='serif'] .prose strong {
   font-weight: 800;
 }
-/* 衬线档正文提到 500 后，等宽内容（代码、键帽、代码块标题栏、展开条）保持 400，不跟着变粗。 */
-:root[data-read-font='serif'] .prose :is(pre, code, kbd, .code-head, .code-tabs-bar label, .code-toggle, [data-footnote-ref]) {
+/* 衬线档正文提到 500 后，等宽内容（代码、终端、键帽、代码块标题栏、展开条）与注音保持 400，不跟着变粗。 */
+:root[data-read-font='serif'] .prose :is(pre, code, kbd, rt, .code-head, .terminal-head, .memo-badge, .code-tabs-bar label, .code-toggle, [data-footnote-ref]) {
   font-weight: 400;
 }
 /*
@@ -200,6 +200,36 @@
 .prose sub,
 .prose sup {
   font-size: 0.72em;
+}
+
+/*
+ * 振假名与行内旁注（remark-ruby.mjs 输出的 <ruby>）。
+ * text-indent 归零是给随笔首行缩进兜底的：部分浏览器会让 <rt> 继承父段落的 text-indent，
+ * 把第一行里的注音往右推飞出去。注音设 user-select: none，复制正文时不会把假名混进文本。
+ */
+.prose ruby {
+  ruby-position: over;
+  ruby-align: center;
+  margin-inline: 0.04em;
+  text-indent: 0;
+}
+.prose rt {
+  font-size: max(0.55em, 9.5px);
+  line-height: 1.15;
+  font-weight: 400;
+  font-style: normal;
+  letter-spacing: 0.04em;
+  color: var(--fg-muted);
+  text-indent: 0;
+  user-select: none;
+  transition: color 160ms ease;
+}
+.prose ruby:hover rt {
+  color: var(--fg);
+}
+.prose rp {
+  font-size: max(0.55em, 9.5px);
+  color: var(--fg-subtle);
 }
 
 /* ── 数学公式（KaTeX） ── */
@@ -405,6 +435,151 @@
 }
 [data-theme='dark'] .prose .callout-annotation {
   --callout: #008b8b;
+}
+
+/* ── 核心结论卡片（:::memo，remark-memo.mjs 的输出） ── */
+
+/*
+ * 核心结论与公式卡片：与提示块（圆角便签）区分开，自带顶栏、微点阵纸面、高亮公式条和虚线分项。
+ * 所有颜色走语义令牌与 oklab 混色，亮暗主题与衬线/非衬线偏好自动跟随。
+ */
+.prose .memo-card {
+  margin-block: 1.45em;
+  margin-inline: -0.25rem;
+  overflow: hidden;
+  border: 1px solid color-mix(in oklab, var(--accent) 26%, var(--line));
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow:
+    inset 0 2.5px 0 0 color-mix(in oklab, var(--accent) 82%, transparent),
+    var(--shadow-sm);
+}
+@media (width >= 48rem) {
+  .prose .memo-card {
+    margin-inline: -0.75rem;
+  }
+}
+[data-theme='dark'] .prose .memo-card {
+  border-color: color-mix(in oklab, var(--accent) 32%, var(--line));
+  background: color-mix(in oklab, var(--accent) 5%, var(--surface));
+  box-shadow:
+    inset 0 2.5px 0 0 color-mix(in oklab, var(--accent) 72%, transparent),
+    var(--shadow-sm);
+}
+
+.prose .memo-head {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.68rem 1.05rem 0.62rem;
+  border-bottom: 1px solid color-mix(in oklab, var(--accent) 16%, var(--line));
+  background: color-mix(in oklab, var(--accent) 7%, var(--surface-2));
+  font-family: var(--font-sans);
+  line-height: 1.3;
+  user-select: none;
+}
+[data-theme='dark'] .prose .memo-head {
+  border-bottom-color: color-mix(in oklab, var(--accent) 22%, var(--line));
+  background: color-mix(in oklab, var(--accent) 11%, var(--surface-2));
+}
+
+.prose .memo-icon {
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
+  color: var(--accent);
+}
+.prose .memo-title {
+  font-size: 0.92em;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  color: color-mix(in oklab, var(--accent) 28%, var(--fg));
+}
+[data-theme='dark'] .prose .memo-title {
+  color: color-mix(in oklab, var(--accent) 42%, var(--fg));
+}
+.prose .memo-badge {
+  margin-left: auto;
+  padding: 0.16rem 0.6rem;
+  border: 1px solid color-mix(in oklab, var(--accent) 26%, var(--line));
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--accent) 10%, var(--surface));
+  font-size: 0.72em;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--accent-strong);
+}
+[data-theme='dark'] .prose .memo-badge {
+  border-color: color-mix(in oklab, var(--accent) 34%, var(--line));
+  background: color-mix(in oklab, var(--accent) 15%, var(--surface));
+  color: var(--accent);
+}
+
+.prose .memo-body {
+  padding: 1rem 1.2rem 1.1rem;
+  background-image: radial-gradient(
+    color-mix(in oklab, var(--accent) 17%, transparent) 1px,
+    transparent 1px
+  );
+  background-size: 18px 18px;
+  background-position: 8px 8px;
+  font-size: 0.96em;
+}
+[data-theme='dark'] .prose .memo-body {
+  background-image: radial-gradient(
+    color-mix(in oklab, var(--accent) 15%, transparent) 1px,
+    transparent 1px
+  );
+}
+.prose .memo-body > * + * {
+  margin-top: 0.78em;
+}
+.prose .memo-body > :first-child {
+  margin-top: 0;
+}
+.prose .memo-body > :last-child {
+  margin-bottom: 0;
+}
+
+/* 卡片内的主列表：每条结论之间拉一道极轻的虚线分隔，圆点跟着 padding-top 同步下移保持齐中线。 */
+.prose .memo-body > ul {
+  padding-left: 1.35em;
+}
+.prose .memo-body > ul > li + li {
+  margin-top: 0.68em;
+  padding-top: 0.68em;
+  border-top: 1px dashed color-mix(in oklab, var(--accent) 20%, var(--line));
+}
+.prose .memo-body > ul > li + li::before {
+  top: calc(0.68em + 0.925em - 3px);
+}
+
+/* 卡片内的行间公式：托一层淡蓝公式底条，扫一眼能直接抓到要背的式子。 */
+.prose .memo-body .katex-display {
+  margin: 0.6em 0;
+  padding: 0.55em 0.9em;
+  border: 1px solid color-mix(in oklab, var(--accent) 18%, var(--line));
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--accent) 5%, var(--surface));
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+[data-theme='dark'] .prose .memo-body .katex-display {
+  border-color: color-mix(in oklab, var(--accent) 26%, var(--line));
+  background: color-mix(in oklab, var(--accent) 10%, var(--surface-2));
+}
+
+/* 卡片内的速查小表：铺实底色，不让点阵底纹透进单元格里干扰数字阅读。 */
+.prose .memo-body table {
+  margin-block: 0.65em;
+  background: var(--surface);
+  border-color: color-mix(in oklab, var(--accent) 20%, var(--line));
+}
+[data-theme='dark'] .prose .memo-body table {
+  background: var(--surface-2);
+}
+.prose .memo-body thead th {
+  background: color-mix(in oklab, var(--accent) 8%, var(--surface-2));
 }
 
 /* ── 代码块 ── */
@@ -668,6 +843,124 @@
   border-bottom-color: var(--accent);
 }
 
+/* ── 终端块（:::terminal，remark-terminal.mjs 的输出） ── */
+
+/*
+ * 终端块比普通代码块略沉半档、带冷石板蓝调，一眼和源码区分开；
+ * 左侧是 >_ 标识与 shell 胶囊，右侧由 lib/terminal.ts 注入复制命令按钮，超长块共用 code-collapse 折叠。
+ */
+.prose .terminal-block {
+  --term-bg: oklch(0.958 0.009 252);
+  --term-head: oklch(0.932 0.013 252);
+  --term-line: oklch(0.885 0.016 252);
+  --term-var: oklch(0.54 0.15 295);
+  --code-bg: var(--term-bg);
+  --code-head: var(--term-head);
+  --code-line: var(--term-line);
+  margin-inline: -0.25rem;
+  overflow: hidden;
+  border-radius: 14px;
+  border: 1px solid var(--term-line);
+  background: var(--term-bg);
+}
+[data-theme='dark'] .prose .terminal-block {
+  --term-bg: oklch(0.145 0.022 262);
+  --term-head: oklch(0.178 0.026 262);
+  --term-line: oklch(0.255 0.026 262);
+  --term-var: oklch(0.76 0.12 295);
+}
+@media (width >= 48rem) {
+  .prose .terminal-block {
+    margin-inline: -1rem;
+  }
+}
+.terminal-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  height: 2.35rem;
+  padding: 0 0.4rem 0 0.85rem;
+  border-bottom: 1px solid var(--term-line);
+  background: var(--term-head);
+  font-family: var(--font-mono);
+  font-size: 0.68em;
+  color: var(--fg-subtle);
+  user-select: none;
+}
+.terminal-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 1.25rem;
+  padding-inline: 0.36rem;
+  border-radius: 5px;
+  background: color-mix(in oklab, var(--accent) 13%, transparent);
+  color: var(--accent-strong);
+  font-size: 0.92em;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+}
+.terminal-shell {
+  color: var(--fg-muted);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: lowercase;
+}
+.terminal-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--fg-subtle);
+}
+.terminal-title::before {
+  content: '·';
+  margin-right: 0.5rem;
+  opacity: 0.6;
+}
+.prose .terminal-block pre.terminal-body {
+  margin: 0;
+  padding: 0.95em 1.15em;
+  border: 0;
+  border-radius: 0;
+  background: var(--term-bg) !important;
+  color: var(--fg);
+}
+.prose .terminal-block .term-prompt {
+  margin-right: 0.65em;
+  color: var(--accent);
+  font-weight: 600;
+  user-select: none;
+}
+.prose .terminal-block[data-shell='linux'] .term-prompt {
+  color: var(--success);
+}
+.prose .terminal-block .term-bin {
+  color: var(--fg);
+  font-weight: 600;
+}
+.prose .terminal-block .term-flag {
+  color: var(--accent-strong);
+}
+.prose .terminal-block .term-str {
+  color: var(--success);
+}
+.prose .terminal-block .term-env,
+.prose .terminal-block .term-var {
+  color: var(--term-var);
+}
+.prose .terminal-block .term-op {
+  color: var(--warning);
+}
+.prose .terminal-block .term-comment {
+  color: var(--fg-subtle);
+  font-style: italic;
+}
+.prose .terminal-block .term-line-out {
+  padding-left: 1.25em;
+  color: var(--fg-muted);
+}
+
 /* ── 表格 ── */
 
 .prose table {
@@ -836,8 +1129,8 @@
 .prose .photo[data-layout='right'] + p {
   text-align: start;
 }
-/* 标题、代码块、提示块这些整块的东西不绕排，从浮动图下面重新开始。 */
-.prose > :is(h2, h3, h4, hr, pre, .code-block, .code-tabs, .callout, .figure:not([data-layout='left'], [data-layout='right']), .animation-demo, table) {
+/* 标题、代码块、终端块、提示块、速记卡这些整块的东西不绕排，从浮动图下面重新开始。 */
+.prose > :is(h2, h3, h4, hr, pre, .code-block, .code-tabs, .terminal-block, .callout, .memo-card, .figure:not([data-layout='left'], [data-layout='right']), .animation-demo, table) {
   clear: both;
 }
 @media (width < 40rem) {

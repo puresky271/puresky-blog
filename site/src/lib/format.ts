@@ -104,10 +104,19 @@ function stripBilingualEnglish(markdown: string): string {
   return out.join('\n');
 }
 
+/** 振假名 / 行内旁注 `{基文|旁注}` 只计基文，不把旁注重复算进正文字数。 */
+function stripRubyAnnotations(markdown: string): string {
+  return markdown.replace(/\{([^}\r\n{|]+)\|[^}\r\n{]+\}/g, (match, base: string) =>
+    /^\s|\s$/.test(base) ? match : base
+  );
+}
+
 /** 正文的汉字数和西文词数。去掉 frontmatter、标签和 Markdown 符号后再数。 */
 function countText(markdown: string): { cjk: number; latin: number } {
-  const text = stripBilingualEnglish(markdown)
+  const text = stripRubyAnnotations(stripBilingualEnglish(markdown))
     .replace(/^---[\s\S]*?---/, '')
+    .replace(/^ {0,3}:::+\s*terminal\b[^\r\n]*$/gim, '')
+    .replace(/^ {0,3}:::+\s*$/gm, '')
     .replace(/<![^<>]*>|<\/?[a-zA-Z][^<>]*>/g, ' ')
     .replace(/[#>*_`~[\]()!|-]/g, ' ');
   const cjk = text.match(/[㐀-鿿豈-﫿]/g)?.length ?? 0;

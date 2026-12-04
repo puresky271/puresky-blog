@@ -25,7 +25,7 @@
 .prose.prose-essay strong {
   font-weight: 800;
 }
-.prose.prose-essay :is(pre, code, kbd, .code-head, .code-tabs-bar label, .code-toggle, [data-footnote-ref]) {
+.prose.prose-essay :is(pre, code, kbd, rt, .code-head, .terminal-head, .code-tabs-bar label, .code-toggle, [data-footnote-ref]) {
   font-weight: 400;
 }
 
@@ -40,10 +40,10 @@
   text-indent: 2em;
 }
 /* 标题、图、引用这些块前面要有呼吸；块后面紧跟的第一段不缩进（西文排版的老规矩，中文书也常这么排）。 */
-.prose.prose-essay > :is(h2, h3, h4, figure, blockquote, .callout, .code-block, .code-tabs, ul, ol, table, hr, .animation-demo) {
+.prose.prose-essay > :is(h2, h3, h4, figure, blockquote, .callout, .code-block, .code-tabs, .terminal-block, ul, ol, table, hr, .animation-demo) {
   margin-top: 1.7em;
 }
-.prose.prose-essay > :is(figure, blockquote, .callout, .code-block, .code-tabs, ul, ol, table, .animation-demo) + * {
+.prose.prose-essay > :is(figure, blockquote, .callout, .code-block, .code-tabs, .terminal-block, ul, ol, table, .animation-demo) + * {
   margin-top: 1.7em;
 }
 .prose.prose-essay > :is(h2, h3, h4) + p {

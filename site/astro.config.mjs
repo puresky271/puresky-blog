@@ -10,7 +10,6 @@ import svelte from '@astrojs/svelte';
 import tailwindcss from '@tailwindcss/vite';
 import { defineConfig } from 'astro/config';
 
-import rehypeKatex from 'rehype-katex';
 import remarkCjkFriendly from 'remark-cjk-friendly';
 import remarkMath from 'remark-math';
 
@@ -18,12 +17,16 @@ import editor from './editor/integration.mjs';
 import { remarkAnimation } from './src/lib/markdown/remark-animation.mjs';
 import { rehypeExternalLinks } from './src/lib/markdown/rehype-external-links.mjs';
 import { rehypeHeadingAnchors } from './src/lib/markdown/rehype-heading-anchors.mjs';
+import { rehypeKatex } from './src/lib/markdown/rehype-katex.mjs';
 import { remarkCallout } from './src/lib/markdown/remark-callout.mjs';
 import { remarkCjkLines } from './src/lib/markdown/remark-cjk-lines.mjs';
 import { remarkCodeTabs } from './src/lib/markdown/remark-code-tabs.mjs';
 import { remarkFigure } from './src/lib/markdown/remark-figure.mjs';
 import { remarkLocalImages } from './src/lib/markdown/remark-local-images.mjs';
+import { remarkMemo } from './src/lib/markdown/remark-memo.mjs';
 import { remarkPaper } from './src/lib/markdown/remark-paper.mjs';
+import { remarkRuby } from './src/lib/markdown/remark-ruby.mjs';
+import { remarkTerminal } from './src/lib/markdown/remark-terminal.mjs';
 
 /*
  * 同一份代码要同时能部署到 Cloudflare Pages（根路径）和 GitHub Pages（仓库子路径），
@@ -45,10 +48,14 @@ const runtimeBase = isCloudflarePages ? '/' : isGitHubPages && isProduction ? RE
  * animation：:::animation 容器里的 YAML 配置生成受限的内置动画挂载点。
  * math：$...$ 行内公式、$$...$$ 行间公式，渲染成 KaTeX（样式在 prose.css 顶部 @import）。
  * paper：:::bi / :::figure 是中英逐段对照，:::annotation 是注解、:::source 是原文出处（见 remark-paper.mjs）。
+ * memo：:::memo [标题] 核心结论卡片，排在 paper 之后复用它的标记行规整（见 remark-memo.mjs）。
  * figure：单独成段的图包成 figure，alt 当图注；:::photo 控制图片浮动、加宽和横排（见 remark-figure.mjs）。
  *   排在 local-images 之后，缺图摘掉以后空出来的容器不输出。
+ * ruby：{基文|旁注} 与逐字 {端程山|はる|か|やま} 转成 <ruby>（见 remark-ruby.mjs）。
+ *   排在 math、cjk-lines、animation 之后，不碰公式与动画 YAML。
+ * terminal：:::terminal [preset] [title] 终端块（见 remark-terminal.mjs），走 micromark 词法扩展保留原文。
  */
-const remarkPlugins = [remarkCjkFriendly, remarkMath, remarkPaper, remarkCjkLines, remarkCallout, remarkLocalImages, remarkFigure, remarkCodeTabs, remarkAnimation];
+const remarkPlugins = [remarkCjkFriendly, remarkMath, remarkTerminal, remarkPaper, remarkMemo, remarkCjkLines, remarkCallout, remarkLocalImages, remarkFigure, remarkCodeTabs, remarkAnimation, remarkRuby];
 const rehypePlugins = [rehypeKatex, rehypeHeadingAnchors, rehypeExternalLinks];
 const shikiConfig = /** @type {const} */ ({
   themes: { light: 'github-light', dark: 'github-dark-dimmed' },

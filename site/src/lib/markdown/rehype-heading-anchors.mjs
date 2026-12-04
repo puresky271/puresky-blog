@@ -56,6 +56,8 @@ function decorate(node, used) {
 
 function textOf(node) {
   if (node.type === 'text') return node.value;
+  // 标题里带 <ruby> 时，只取基文生成锚点，不把 <rt> / <rp> 拼进 id。
+  if (node.type === 'element' && (node.tagName === 'rt' || node.tagName === 'rp')) return '';
   if (!Array.isArray(node.children)) return '';
   return node.children.map(textOf).join('');
 }

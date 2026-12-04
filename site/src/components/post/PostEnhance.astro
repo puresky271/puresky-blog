@@ -16,6 +16,7 @@ const svg = (icon: { size: number; body: string }) =>
   import { mountAnimations } from '@/components/animation/mount';
   import { setupCodeCollapse } from '@/lib/code-collapse';
   import { setupPhotoStrip } from '@/lib/photo-strip';
+  import { setupTerminals } from '@/lib/terminal';
 
   /**
    * 代码块包成一扇「窗」：标题栏（三点 + 语言 + 复制按钮）在上，<pre> 在下。
@@ -25,8 +26,8 @@ const svg = (icon: { size: number; body: string }) =>
     const icons = document.getElementById('code-icons') as HTMLTemplateElement | null;
     if (!icons) return;
     document.querySelectorAll<HTMLPreElement>('.prose pre:not([data-enhanced])').forEach((pre) => {
-      // 选项卡里的代码块由 .code-tabs 自己提供窗口外框，不再各自包一层。
-      if (pre.closest('.code-tabs')) return;
+      // 选项卡和终端块自带窗口外框，不再各自包一层。
+      if (pre.closest('.code-tabs, .terminal-block')) return;
       pre.dataset.enhanced = '';
 
       const block = document.createElement('div');
@@ -145,11 +146,13 @@ const svg = (icon: { size: number; body: string }) =>
 
   enhanceCode();
   enhanceCodeTabs();
+  setupTerminals(document);
   enhancePhotoStrips();
   void mountAnimations(document);
   document.addEventListener('astro:page-load', () => {
     enhanceCode();
     enhanceCodeTabs();
+    setupTerminals(document);
     enhancePhotoStrips();
     void mountAnimations(document);
   });
