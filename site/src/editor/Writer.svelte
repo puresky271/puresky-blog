@@ -15,6 +15,7 @@
   import Icon from '@/components/ui/Icon.svelte';
   import { setupCodeCollapse } from '@/lib/code-collapse';
   import { setupPhotoStrip } from '@/lib/photo-strip';
+  import { setupTerminals } from '@/lib/terminal';
   import {
     iArrowSquareOut,
     iCheck,
@@ -158,9 +159,10 @@
     lastView = mode;
   });
 
-  /** 和站点一样增强代码块，并挂载当前预览里的动画。 */
+  /** 和站点一样增强代码块和终端块，并挂载当前预览里的动画。 */
   async function enhancePreview(token: number) {
     previewEl?.querySelectorAll<HTMLPreElement>('pre:not([data-enhanced])').forEach((pre) => {
+      if (pre.closest('.terminal-block')) return;
       if (pre.closest('.code-tabs')) {
         // 选项卡里的代码块没有单独的标题栏，只补折叠。
         setupCodeCollapse(pre);
@@ -177,6 +179,7 @@
       block.append(head, pre);
       setupCodeCollapse(pre);
     });
+    if (previewEl) setupTerminals(previewEl);
 
     const root = previewEl?.querySelector('.pv-body');
     if (!root) return;

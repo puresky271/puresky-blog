@@ -80,7 +80,11 @@ function stripBilingualEnglish(body) {
 }
 
 export function countWords(body) {
-  const text = stripBilingualEnglish(body).replace(/```[\s\S]*?```/g, ' ').replace(/[#>*_`~[\]()!|-]/g, ' ');
+  const text = stripBilingualEnglish(body)
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/^ {0,3}:::+\s*terminal\b[\s\S]*?^ {0,3}:::+\s*$/gim, ' ')
+    .replace(/\{([^}\r\n{|]+)\|[^}\r\n{]+\}/g, (match, base) => (/^\s|\s$/.test(base) ? match : base))
+    .replace(/[#>*_`~[\]()!|-]/g, ' ');
   const cjk = text.match(/[㐀-鿿豈-﫿]/g)?.length ?? 0;
   const latin = text.replace(/[㐀-鿿豈-﫿]/g, ' ').match(/[A-Za-z0-9]+/g)?.length ?? 0;
   return cjk + latin;

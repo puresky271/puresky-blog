@@ -35,10 +35,12 @@ export interface Issue {
 export interface CodeEditorHandle {
   load(doc: string): void;
   wrap(before: string, after: string, fallback?: string): void;
+  ruby(): void;
   prefix(mark: string): void;
   insert(text: string, block?: boolean): void;
   heading(level: number): void;
   codeBlock(lang: string): void;
+  terminalBlock(preset?: string): void;
   formatCode(): Promise<void>;
   callout(kind: string): void;
   annotation(): void;
@@ -152,7 +154,11 @@ function stripBilingualEnglish(body: string): string {
 }
 
 export function countText(body: string) {
-  const text = stripBilingualEnglish(body).replace(/```[\s\S]*?```/g, ' ').replace(/[#>*_`~[\]()!|-]/g, ' ');
+  const text = stripBilingualEnglish(body)
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/^ {0,3}:::+\s*terminal\b[\s\S]*?^ {0,3}:::+\s*$/gim, ' ')
+    .replace(/\{([^}\r\n{|]+)\|[^}\r\n{]+\}/g, (match, base: string) => (/^\s|\s$/.test(base) ? match : base))
+    .replace(/[#>*_`~[\]()!|-]/g, ' ');
   const cjk = text.match(/[㐀-鿿豈-﫿]/g)?.length ?? 0;
   const latin = text.replace(/[㐀-鿿豈-﫿]/g, ' ').match(/[A-Za-z0-9]+/g)?.length ?? 0;
   return { words: cjk + latin, minutes: Math.max(1, Math.round(cjk / 380 + latin / 220)) };

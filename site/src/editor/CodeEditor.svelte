@@ -293,6 +293,41 @@
     view.focus();
   }
 
+  /** 插入振假名 / 行内旁注 `{基文|旁注}`：有选区时包住并选中旁注位，已是注音语法时再点一次还原基文。 */
+  export function ruby() {
+    if (!view) return;
+    const state = view.state;
+    view.dispatch(
+      state.changeByRange((range) => {
+        if (range.empty) {
+          const base = '正文';
+          const note = '旁注';
+          return {
+            changes: { from: range.from, to: range.to, insert: `{${base}|${note}}` },
+            range: EditorSelection.range(range.from + 1, range.from + 1 + base.length),
+          };
+        }
+        const selected = state.sliceDoc(range.from, range.to);
+        const unwrapped = /^\{([^}\r\n{|]+)\|[^}\r\n{]+\}$/.exec(selected);
+        if (unwrapped) {
+          const base = unwrapped[1]!;
+          return {
+            changes: { from: range.from, to: range.to, insert: base },
+            range: EditorSelection.range(range.from, range.from + base.length),
+          };
+        }
+        const note = '旁注';
+        const insert = `{${selected}|${note}}`;
+        const noteStart = range.from + 1 + selected.length + 1;
+        return {
+          changes: { from: range.from, to: range.to, insert },
+          range: EditorSelection.range(noteStart, noteStart + note.length),
+        };
+      })
+    );
+    view.focus();
+  }
+
   /** 给选中的每一行加（或去掉）行首前缀，例如 "> "、"- "、"## "。 */
   export function prefix(mark: string) {
     if (!view) return;
@@ -389,6 +424,15 @@
     const lines = selectedLines();
     if (lines.empty) insertBlock(`${fence}${lang}\n`, `\n${fence}`);
     else insertBlock(`${fence}${lang}\n`, `\n${fence}`, view.state.sliceDoc(lines.from, lines.to), lines.from, lines.to);
+  }
+
+  /** 插入 :::terminal 终端块；有选区时把选中的行包进去。 */
+  export function terminalBlock(preset = 'linux') {
+    if (!view) return;
+    const head = preset ? `:::terminal ${preset}\n` : ':::terminal\n';
+    const lines = selectedLines();
+    if (lines.empty) insertBlock(head, '\n:::');
+    else insertBlock(head, '\n:::', view.state.sliceDoc(lines.from, lines.to), lines.from, lines.to);
   }
 
   /** 格式化一次事务只替换围栏之间的内容。 */

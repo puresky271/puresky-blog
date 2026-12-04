@@ -28,10 +28,11 @@
     iTextItalic,
     iTextStrikethrough,
     iTextSuperscript,
+    iTextT,
   } from '@/lib/icons.generated';
 
   import { PHOTO_LABELS, PHOTO_PRESETS, PHOTO_WIDTH_MAX, PHOTO_WIDTH_MIN, type PhotoLayout } from './photo';
-  import { CODE_PRESETS } from './code-languages';
+  import { CODE_PRESETS, TERMINAL_PRESETS } from './code-languages';
   import { ed } from './store.svelte';
 
   const HEADINGS: [number, string, string][] = [
@@ -112,6 +113,7 @@
   <button type="button" class="tb" onclick={() => ed.cm?.wrap('*', '*', '斜体')} title="斜体（Ctrl+I）" aria-label="斜体"><Icon icon={iTextItalic} size={16} /></button>
   <button type="button" class="tb" onclick={() => ed.cm?.wrap('~~', '~~', '删除线')} title="删除线" aria-label="删除线"><Icon icon={iTextStrikethrough} size={16} /></button>
   <button type="button" class="tb" onclick={() => ed.cm?.wrap('`', '`', 'code')} title="行内代码（Ctrl+E）" aria-label="行内代码"><Icon icon={iCode} size={16} /></button>
+  <button type="button" class="tb" onclick={() => ed.cm?.ruby()} title={'振假名 / 行内旁注：{正文|旁注}，逐字可用 {端程山|はる|か|やま}'} aria-label="振假名与旁注"><Icon icon={iTextT} size={16} /></button>
   <button type="button" class="tb" onclick={() => ed.cm?.wrap('[', '](https://)', '链接文字')} title="链接（Ctrl+K）。选中文字后直接粘贴网址也行" aria-label="链接"><Icon icon={iLink} size={16} /></button>
   <span class="sep"></span>
 
@@ -143,7 +145,16 @@
     {#if menu === 'code'}
       <div class="ed-menu cols" role="menu">
         {#each CODE_PRESETS as [lang, label]}
-          <button type="button" class="ed-menu-item" role="menuitem" onclick={() => run(() => ed.cm?.codeBlock(lang))}>{label}<span class="aside">{lang}</span></button>
+          {@const isTerminal = TERMINAL_PRESETS.has(lang)}
+          <button
+            type="button"
+            class="ed-menu-item"
+            role="menuitem"
+            title={isTerminal ? `插入 :::terminal ${lang} 终端块` : undefined}
+            onclick={() => run(() => (isTerminal ? ed.cm?.terminalBlock(lang) : ed.cm?.codeBlock(lang)))}
+          >
+            {label}<span class="aside">{isTerminal ? `>_ ${lang}` : lang}</span>
+          </button>
         {/each}
       </div>
     {/if}
