@@ -1,5 +1,5 @@
 ---
-title: '“锟斤拷”与“烫烫烫”从哪来：字符编码，UTF-8 与 Base64 扫盲'
+title: '“锟斤拷”与“烫烫烫”从哪来'
 description: '为什么乱码总爱变成“锟斤拷”，未初始化的内存会刷出满屏“烫烫烫”？为什么一个 Emoji 在 JavaScript 里的长度能达到 2 甚至 11？本文将系统梳理 ASCII，GBK，Unicode 字符集与 UTF-8 变长编码方案的底层机制，拆解 Emoji 的 UTF-16 代理对与零宽连字，以及 BOM 头，MySQL utf8mb4 等工程踩坑边界。'
 pubDate: 2026-11-25
 category: technology
