@@ -15,6 +15,8 @@ const registry: Record<string, () => Promise<Component<AnimationProps>>> = {
   'fenwick-update': async () => (await import('./FenwickUpdateDemo.svelte')).default,
   'circular-queue': async () => (await import('./CircularQueueDemo.svelte')).default,
   'avl-rotate': async () => (await import('./AvlRotationDemo.svelte')).default,
+  // B 树文章的查找、插入（分裂）与删除（借键 / 合并 / 根塌缩）交互演示。
+  'b-tree': async () => (await import('./BTreeDemo.svelte')).default,
   'thread-build': async () => (await import('./ThreadBuildDemo.svelte')).default,
   'thread-traverse': async () => (await import('./ThreadTraverseDemo.svelte')).default,
   'rpn-eval': async () => (await import('./RpnEvalDemo.svelte')).default,
@@ -24,6 +26,8 @@ const registry: Record<string, () => Promise<Component<AnimationProps>>> = {
   // 数据库那篇的关系模型演示：把 Artist 表拆成 relation / tuple / attribute / domain /
   // schema / instance / primary key 七个概念，按步骤圈出对应的行、列和表头。
   'relation-anatomy': async () => (await import('./RelationAnatomy.svelte')).default,
+  // SQLite 底层原理文章的三个交互演示：VDBE 字节码执行、两棵 B 树协同回表与 Pager 缓存、Rollback Journal 与 WAL 并发。
+  'sqlite-internals': async () => (await import('./SqliteInternalsDemo.svelte')).default,
   // 排序总纲那篇的五种比较排序：同一组数据看有序区怎么长、指针怎么走。
   'sorting-trace': async () => (await import('./SortingTraceDemo.svelte')).default,
   'omakase-curve': async () => (await import('./OmakaseCurve.svelte')).default,

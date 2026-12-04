@@ -26,12 +26,14 @@ const LABELS = {
   'fenwick-update': '树状数组单点更新',
   'circular-queue': '循环队列判空与判满',
   'avl-rotate': 'AVL 树的右旋与左旋',
+  'b-tree': 'B 树的查找，插入分裂与删除合并',
   'thread-build': '线索二叉树的线索化',
   'thread-traverse': '遍历线索二叉树',
   'rpn-eval': '逆波兰表达式求值',
   'graph-dfs': '图的深度优先遍历：一条路走到黑',
   'graph-bfs': '图的广度优先遍历：一层一层向外扩散',
   'relation-anatomy': '解剖关系模型的一张表',
+  'sqlite-internals': 'SQLite 底层原理：VDBE，两棵 B 树与 WAL 并发',
   'sorting-trace': '七种比较排序的推进过程',
   'omakase-curve': '一席 Omakase 的风味递进弧线',
   'panorama-lyrics': '《端程山》双版本歌词对照与音画联动',
@@ -190,6 +192,14 @@ const VALIDATORS = {
     }
     return null;
   },
+  'b-tree': (config) => {
+    const unknown = Object.keys(config).filter((key) => key !== 'mode');
+    if (unknown.length > 0) return `B 树动画不支持配置项：${unknown.join('、')}。`;
+    if (!['search', 'insert', 'delete'].includes(config.mode)) {
+      return 'B 树动画的 mode 只能是 search、insert 或 delete。';
+    }
+    return null;
+  },
   'thread-build': (config) => {
     const unknown = Object.keys(config).filter((key) => key !== 'order');
     if (unknown.length > 0) return `线索化动画不支持配置项：${unknown.join('、')}。`;
@@ -237,6 +247,14 @@ const VALIDATORS = {
   'relation-anatomy': (config) => (Object.keys(config).length === 0
     ? null
     : '关系模型解剖演示不需要配置项。'),
+  'sqlite-internals': (config) => {
+    const unknown = Object.keys(config).filter((key) => key !== 'mode');
+    if (unknown.length > 0) return `SQLite 底层动画不支持配置项：${unknown.join('，')}。`;
+    if (!['vdbe', 'btree-lookup', 'wal'].includes(config.mode)) {
+      return 'SQLite 底层动画的 mode 只能是 vdbe，btree-lookup 或 wal。';
+    }
+    return null;
+  },
   'sorting-trace': (config) => {
     const unknown = Object.keys(config).filter((key) => key !== 'algo');
     if (unknown.length > 0) return `排序动画不支持配置项：${unknown.join('、')}。`;

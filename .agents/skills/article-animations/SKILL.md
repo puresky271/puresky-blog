@@ -120,6 +120,14 @@ kind: lr
 :::
 ```
 
+`b-tree` 配置 `mode` 为 `search`、`insert` 或 `delete`，演示 B 树的查找（4 阶 B 树的命中路径与落入外部失败结点）、插入分裂（3 阶 B 树的根分裂向上长高、父结点吸收与级联分裂）以及删除修复（借键旋转、内部结点前驱替换加带孩子指针过继借键、级联合并与根塌缩使树高减一），每种模式内可切换场景：
+
+```md
+:::animation b-tree
+mode: insert
+:::
+```
+
 `thread-build` 配置 `order` 为 `inorder`、`preorder` 或 `postorder`，逐步演示线索化：`pre` 前驱指针在结点之间跳动，跳的顺序就是遍历序列，每访问一个结点，空着的左指针和 `pre` 空着的右指针上各长出一条虚线线索。中序和先序带上了头结点，后序不带头结点，所以后序演示里没有那个结点，画布也裁掉顶部一段：
 
 ```md
@@ -157,6 +165,14 @@ order: inorder
 ```md
 :::animation relation-anatomy
 
+:::
+```
+
+`sqlite-internals` 配置 `mode` 为 `vdbe`、`btree-lookup` 或 `wal`，演示 SQLite 底层核心机制：`vdbe` 演示 SQL 词法切分、Lemon 语法树、字节码生成与 VDBE 寄存器虚拟机单步执行（支持全表扫描与二级索引回表两种场景）；`btree-lookup` 演示索引 B 树与主表 B+ 树两次树遍历协同回表、覆盖索引免回表与 Pager 页缓存命中；`wal` 演示 Rollback Journal 五级锁升级与中途断电热日志回滚、WAL 预写日志快照隔离并发读写、Checkpoint 回写与单写者边界：
+
+```md
+:::animation sqlite-internals
+mode: vdbe
 :::
 ```
 
