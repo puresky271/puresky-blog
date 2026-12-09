@@ -6,27 +6,25 @@
  * 分组结果一次算好，页面和组件只负责渲染。
  */
 
-import { categoryOf, postMinutes, postWords, subcategoryOf, type Post } from '@/lib/content';
+import { CATEGORIES, SUBCATEGORIES_BY_CATEGORY, type SubcategoryId } from '@/config';
+import { categoryOf, postMinutes, postWords, type Post } from '@/lib/content';
 import { formatDateISO } from '@/lib/format';
 
-const MONTH_CN = new Intl.DateTimeFormat('zh-CN', { month: 'long', timeZone: 'UTC' });
-const MONTH_EN = new Intl.DateTimeFormat('en-US', { month: 'short', timeZone: 'UTC' });
+const MONTHS = ['一月', '二月', '三月', '四月', '五月', '六月', '七月', '八月', '九月', '十月', '十一月', '十二月'];
 
 export interface ArchiveEntry {
   post: Post;
   /** 两位补零的日号。条目里只显示它，年月由分组标题交代。 */
   day: string;
-  /** 一级分类中文名，右侧 meta 和密视图的类型标签都用它。 */
+  /** 标题下方的分类名。 */
   category: string;
-  /** 二级分类中文名，只出现在舒视图的 meta 里。 */
-  subcategory: string;
 }
 
 export interface ArchiveMonth {
   /** 锚点，YYYY-MM。首页日历点一天多篇的日子时直接跳这个。 */
   key: string;
   month: number;
-  /** 「十一月 · NOV」形式的小标签。 */
+  /** 目录里的中文月份。 */
   label: string;
   count: number;
   /** 概览视图里条形图的宽度百分比，按同一年的最多月份归一。 */
@@ -50,27 +48,36 @@ export interface ArchiveStats {
 
 export interface Archive {
   years: ArchiveYear[];
+  tags: { label: string; ids: string[] }[];
+  categories: {
+    label: string;
+    count: number;
+    subcategories: { label: string; posts: Post[] }[];
+  }[];
   stats: ArchiveStats;
   /** 最早的一篇，页头那句「从哪天写到现在」用它。 */
   first?: Post;
 }
 
-function monthLabel(month: string): string {
-  // 月份名只和月份有关，用固定年份加 UTC 格式化，避免受构建机时区影响。
-  const date = new Date(Date.UTC(2026, Number(month) - 1, 1));
-  return `${MONTH_CN.format(date)} · ${MONTH_EN.format(date).toUpperCase()}`;
-}
-
 export function buildArchive(posts: Post[]): Archive {
   const years = new Map<string, { months: Map<string, ArchiveEntry[]>; count: number }>();
+  const bySubcategory = new Map<SubcategoryId, Post[]>();
+  const byTag = new Map<string, string[]>();
 
   for (const post of posts) {
+    const subId = post.data.subcategory;
+    if (!bySubcategory.has(subId)) bySubcategory.set(subId, []);
+    bySubcategory.get(subId)!.push(post);
+    const labels = post.data.tags.length ? new Set(post.data.tags) : ['无标签'];
+    for (const label of labels) {
+      if (!byTag.has(label)) byTag.set(label, []);
+      byTag.get(label)!.push(post.id);
+    }
     const [year, month, day] = formatDateISO(post.data.pubDate).split('-');
     const entry: ArchiveEntry = {
       post,
       day,
       category: categoryOf(post.data.category).label,
-      subcategory: subcategoryOf(post.data.subcategory).label,
     };
     const bucket = years.get(year) ?? { months: new Map(), count: 0 };
     bucket.count += 1;
@@ -78,13 +85,29 @@ export function buildArchive(posts: Post[]): Archive {
     years.set(year, bucket);
   }
 
+  const categories = CATEGORIES.map((category) => {
+    const subcategories = SUBCATEGORIES_BY_CATEGORY[category.id].flatMap(({ id, label }) => {
+      const group = bySubcategory.get(id);
+      return group ? [{ label, posts: group }] : [];
+    });
+    return {
+      label: category.label,
+      count: subcategories.reduce((total, group) => total + group.posts.length, 0),
+      subcategories,
+    };
+  }).filter((category) => category.count > 0);
+
   return {
+    categories,
+    tags: [...byTag].map(([label, ids]) => ({ label, ids })).sort(
+      (a, b) => b.ids.length - a.ids.length || a.label.localeCompare(b.label, 'zh-CN')
+    ),
     // getPosts 已按发布日期倒序，Map 的插入顺序天然就是年、月倒序。
     years: [...years].map(([year, bucket]) => {
       const months = [...bucket.months].map(([month, entries]) => ({
         key: `${year}-${month}`,
         month: Number(month),
-        label: monthLabel(month),
+        label: MONTHS[Number(month) - 1],
         count: entries.length,
         percent: 0,
         entries,
@@ -98,7 +121,7 @@ export function buildArchive(posts: Post[]): Archive {
       posts: posts.length,
       words: posts.reduce((n, post) => n + postWords(post), 0),
       minutes: posts.reduce((n, post) => n + postMinutes(post), 0),
-      categories: new Set(posts.map((post) => post.data.category)).size,
+      categories: categories.length,
       tags: new Set(posts.flatMap((post) => post.data.tags)).size,
     },
     first: posts.at(-1),

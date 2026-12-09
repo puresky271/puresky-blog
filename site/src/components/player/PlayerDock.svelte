@@ -5,7 +5,7 @@
    * 三种形态：
    *   没播放过：一个小圆钮，点开面板挑歌，不打扰阅读。若当前文章绑定了专属曲目（featuredTrack），
    *            圆钮呈现为嵌着该曲封面的精致黑胶唱片形态，点击后切换到该曲并展开。
-   *   播放过：胶囊，显示旋转的封面、曲名和播放键。
+   *   播放过：胶囊显示封面、曲名和播放键，可手动收为唱片，点击唱片恢复胶囊。
    *   首页舞台处于音乐模式并且在视口内时：让位隐藏，避免同一个播放器在屏幕上出现两次。
    */
   import { onMount, tick } from 'svelte';
@@ -13,7 +13,7 @@
   import { cubicOut } from 'svelte/easing';
 
   import Icon from '@/components/ui/Icon.svelte';
-  import { iCaretUp, iPauseFill, iPlayFill, iVinylRecord } from '@/lib/icons.generated';
+  import { iCaretUp, iMinus, iPauseFill, iPlayFill, iVinylRecord } from '@/lib/icons.generated';
   import { player } from '@/lib/player/store.svelte';
   import { coverOf } from '@/lib/player/types';
 
@@ -22,6 +22,13 @@
 
   let root = $state<HTMLDivElement>();
   let opener = $state<HTMLButtonElement>();
+  let compactButton = $state<HTMLButtonElement>();
+  let compact = $state(false);
+  const discOnly = $derived(compact && !player.panelOpen);
+
+  $effect(() => {
+    if (!player.started) compact = false;
+  });
 
   const hidden = $derived(player.dockSuppressed && !player.panelOpen);
   const reduced = typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -90,9 +97,15 @@
     }
   }
 
-  function close() {
+  async function close() {
     player.panelOpen = false;
-    opener?.focus();
+    await tick();
+    (discOnly ? compactButton : opener)?.focus();
+  }
+
+  function toggleCompact() {
+    compact = !discOnly;
+    player.panelOpen = false;
   }
 </script>
 
@@ -104,34 +117,58 @@
   {/if}
 
   {#if player.started && player.track}
-    <div class="pill card" transition:fly={{ y: reduced ? 0 : 16, duration: 280, easing: cubicOut }}>
-      <button
-        type="button"
-        class="pill-main"
-        bind:this={opener}
-        onclick={() => (player.panelOpen ? close() : open())}
-        aria-expanded={player.panelOpen}
-        aria-label="展开播放器"
-      >
-        <span class="disc" class:spinning={player.playing}>
-          <img src={player.cover(96)} alt="" width="36" height="36" />
-        </span>
-        <span class="min-w-0 flex-1 text-left">
-          <span class="flex items-center gap-1.5 truncate text-[0.8125rem] font-medium text-fg">
-            {#if player.playing}<span class="text-accent"><PlayingBars playing size={11} /></span>{/if}
-            <span class="truncate">{player.track.name}</span>
+    <div class="pill card" class:disc-only={discOnly} transition:fly={{ y: reduced ? 0 : 16, duration: 280, easing: cubicOut }}>
+      {#if !discOnly}
+        <button
+          type="button"
+          class="pill-main"
+          bind:this={opener}
+          onclick={() => (player.panelOpen ? close() : open())}
+          aria-expanded={player.panelOpen}
+          aria-label={player.panelOpen ? '收起播放器面板' : '展开播放器'}
+        >
+          <span class="disc" class:spinning={player.playing}>
+            <img src={player.cover(96)} alt="" width="36" height="36" />
           </span>
-          <span class="block truncate text-[0.75rem] text-fg-muted">{player.track.artists.join(' / ')}</span>
-        </span>
-        <span class="caret" class:open={player.panelOpen}><Icon icon={iCaretUp} size={14} /></span>
-      </button>
+          <span class="min-w-0 flex-1 text-left">
+            <span class="flex items-center gap-1.5 truncate text-[0.8125rem] font-medium text-fg">
+              {#if player.playing}<span class="text-accent"><PlayingBars playing size={11} /></span>{/if}
+              <span class="truncate">{player.track.name}</span>
+            </span>
+            <span class="block truncate text-[0.75rem] text-fg-muted">{player.track.artists.join(' / ')}</span>
+          </span>
+          <span class="caret" class:open={player.panelOpen}><Icon icon={iCaretUp} size={14} /></span>
+        </button>
+        <button
+          type="button"
+          class="pill-play"
+          onclick={() => player.toggle()}
+          aria-label={player.playing ? '暂停' : '播放'}
+        >
+          <Icon icon={player.playing ? iPauseFill : iPlayFill} size={16} />
+        </button>
+      {/if}
       <button
         type="button"
-        class="pill-play"
-        onclick={() => player.toggle()}
-        aria-label={player.playing ? '暂停' : '播放'}
+        class="compact-toggle"
+        bind:this={compactButton}
+        onclick={toggleCompact}
+        aria-expanded={!discOnly}
+        aria-label={discOnly ? `展开播放控制：《${player.track.name}》` : '收成唱片'}
+        title={discOnly ? `展开播放控制：《${player.track.name}》` : '收成唱片'}
       >
-        <Icon icon={player.playing ? iPauseFill : iPlayFill} size={16} />
+        {#if discOnly}
+          <span class="disc compact-disc" class:spinning={player.playing}>
+            {#if player.cover(96)}
+              <img src={player.cover(96)} alt="" width="36" height="36" />
+            {:else}
+              <Icon icon={iVinylRecord} size={26} />
+            {/if}
+            <span class="vinyl-hole" aria-hidden="true"></span>
+          </span>
+        {:else}
+          <Icon icon={iMinus} size={16} />
+        {/if}
       </button>
     </div>
   {:else if featured}
@@ -298,6 +335,35 @@
     gap: 10px;
     padding-right: 4px;
     border-radius: 999px;
+  }
+  .pill.disc-only {
+    width: 48px;
+    height: 48px;
+    padding: 0;
+    justify-content: center;
+  }
+  .compact-toggle {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 32px;
+    height: 36px;
+    border-radius: 999px;
+    color: var(--fg-muted);
+    cursor: pointer;
+  }
+  .compact-toggle:hover,
+  .compact-toggle:focus-visible {
+    color: var(--accent);
+  }
+  .disc-only .compact-toggle {
+    width: 100%;
+    height: 100%;
+  }
+  .compact-disc {
+    display: grid;
+    place-items: center;
+    position: relative;
   }
   .disc {
     flex-shrink: 0;

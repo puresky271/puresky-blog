@@ -17,7 +17,7 @@ const require = createRequire(import.meta.url);
 const PHOSPHOR = `
   magnifying-glass sun moon monitor list x arrow-right arrow-up-right arrow-left arrow-up
   caret-left caret-right caret-down caret-up check copy link hash calendar-blank clock tag
-  folder-simple book-open eye heart heart-fill chat-circle share-network pencil-simple
+  folder-simple folder-open book-open eye heart heart-fill chat-circle share-network pencil-simple
   git-commit clock-counter-clockwise git-pull-request git-merge git-branch git-fork star
   star-fill chat-centered-text circle-dashed check-circle tag-simple book-bookmark users globe
   trash play-fill pause-fill skip-back-fill skip-forward-fill repeat repeat-once shuffle
