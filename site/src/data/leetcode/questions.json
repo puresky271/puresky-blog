@@ -936,5 +936,30 @@
     "acRate": 73.1,
     "url": "https://leetcode.cn/problems/construct-binary-tree-from-inorder-and-postorder-traversal/",
     "fetchedAt": "2026-12-12T09:44:38.356Z"
+  },
+  {
+    "slug": "remove-duplicate-node-lcci",
+    "questionId": "100163",
+    "frontendId": "面试题 02.01",
+    "title": "Remove Duplicate Node LCCI",
+    "titleCn": "移除重复节点",
+    "difficulty": "Easy",
+    "topicTags": [
+      {
+        "name": "Hash Table",
+        "slug": "hash-table"
+      },
+      {
+        "name": "Linked List",
+        "slug": "linked-list"
+      },
+      {
+        "name": "Two Pointers",
+        "slug": "two-pointers"
+      }
+    ],
+    "acRate": 66.4,
+    "url": "https://leetcode.cn/problems/remove-duplicate-node-lcci/",
+    "fetchedAt": "2026-12-12T04:43:40.569Z"
   }
 ]
