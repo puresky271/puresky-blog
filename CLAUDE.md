@@ -47,13 +47,15 @@ npm run deploy    # 构建 + 搜索索引 + 把 dist/ 上传到 Cloudflare（需
 npm run dev           # 需要先 npx wrangler login（Workers AI 绑定只能连远端）
 npm run dev:offline   # 不登录也能跑，用 wrangler.offline.toml（去掉了 AI，审核 fail-closed）
 npm run typecheck
-npm run db:local      # 把 schema.sql 灌进本地 D1（首次本地开发前跑一次）
+npm run db:local      # 将普通与离线两套本地 D1 都升级至当前结构
+npm run db:remote     # 部署需要新迁移的 Worker 前，应用尚未登记的线上迁移
+npm run test:metrics  # 在临时 D1 验证浏览与点赞的事务回滚、重试及并发去重
 npm run deploy
 ```
 
 本地 secret 放 `worker/.dev.vars`（已 gitignore）；线上 `wrangler secret put GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET / SESSION_SECRET / GITHUB_TOKEN`。
 GITHUB_TOKEN 对构建是可选的，对线上 worker 实际是必需的：未认证配额按出口 IP 计，Cloudflare 的出口 IP 和大量服务共用，基本总是用完的。
-`wrangler.toml` 里 D1 和两个 KV 的 id 是占位符，建好后替换；改绑定时同步改 `wrangler.offline.toml`。
+`wrangler.toml` 配置生产绑定，`wrangler.offline.toml` 保留独立的本地 D1 和 KV。版本化 SQL 位于 `worker/migrations/`，已应用的迁移保留原文，后续结构变化追加新文件。
 
 ### 视觉验证（本地工具，不入库）
 

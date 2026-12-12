@@ -8,8 +8,10 @@
     "dev:offline": "wrangler dev --config wrangler.offline.toml --port 8787",
     "deploy": "wrangler deploy",
     "tail": "wrangler tail",
-    "db:local": "wrangler d1 execute puresky --local --file=./schema.sql",
-    "db:remote": "wrangler d1 execute puresky --remote --file=./schema.sql",
+    "db:local": "wrangler d1 migrations apply puresky --local --config wrangler.toml && npm run db:offline",
+    "db:offline": "wrangler d1 migrations apply puresky --local --config wrangler.offline.toml",
+    "db:remote": "wrangler d1 migrations apply puresky --remote --config wrangler.toml",
+    "test:metrics": "node --experimental-strip-types --test test/metrics.test.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

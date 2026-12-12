@@ -34,7 +34,7 @@ async function allowWrite(c: Ctx, scope: 'views' | 'likes'): Promise<boolean> {
  * 但 D1 没有定时任务，所以写入时顺手清一次。
  *
  * 每次写都清是白白多两行写操作，所以只有 2% 的请求触发清理，
- * 删除走 schema.sql 里的索引，成本摊薄到可以忽略。
+ * 删除走去重表的时间索引。
  */
 function maybeCleanup(c: Ctx): void {
   if (Math.random() > 0.02) return;
@@ -78,29 +78,24 @@ metrics.post('/views/:slug', async (c) => {
   const day = utcDay();
   const hash = await visitorHash(c.req.raw, c.env.SESSION_SECRET, day);
 
-  /*
-   * 先尝试插入去重记录。主键冲突说明今天已经记过了，这时 changes 为 0，直接跳过计数。
-   * 用 INSERT OR IGNORE 而不是先 SELECT 再 INSERT：
-   * 后者在并发下会两个请求都查到「没记录」然后都去加一。
-   */
-  const dedupe = await c.env.DB.prepare(
-    'INSERT OR IGNORE INTO view_dedupe (slug, day, visitor_hash) VALUES (?, ?, ?)'
-  )
-    .bind(slug, day, hash)
-    .run();
-
-  if (dedupe.meta.changes > 0) {
-    await c.env.DB.prepare(
-      `INSERT INTO views (slug, day, count) VALUES (?, ?, 1)
+  // D1 的 batch 是同一笔事务：仅在没有去重行时累加，任一步失败都能安全重试。
+  const results = await c.env.DB.batch([
+    c.env.DB.prepare(
+      `INSERT INTO views (slug, day, count)
+       SELECT ?1, ?2, 1 WHERE NOT EXISTS (
+         SELECT 1 FROM view_dedupe WHERE slug = ?1 AND day = ?2 AND visitor_hash = ?3
+       )
        ON CONFLICT (slug, day) DO UPDATE SET count = count + 1`
-    )
-      .bind(slug, day)
-      .run();
-  }
+    ).bind(slug, day, hash),
+    c.env.DB.prepare(
+      `INSERT INTO view_dedupe (slug, day, visitor_hash) VALUES (?, ?, ?)
+       ON CONFLICT (slug, day, visitor_hash) DO NOTHING`
+    ).bind(slug, day, hash),
+  ]);
 
   maybeCleanup(c);
 
-  return c.json({ slug, views: await totalViews(c.env.DB, slug), counted: dedupe.meta.changes > 0 });
+  return c.json({ slug, views: await totalViews(c.env.DB, slug), counted: results[0]!.meta.changes > 0 });
 });
 
 /** 读点赞数，以及当前访客今天是否已经点过。 */
@@ -130,22 +125,23 @@ metrics.post('/likes/:slug', async (c) => {
   if (!(await allowWrite(c, 'likes'))) return c.json({ error: '请求过于频繁' }, 429);
 
   const hash = await visitorHash(c.req.raw, c.env.SESSION_SECRET, utcDay());
-  const dedupe = await c.env.DB.prepare('INSERT OR IGNORE INTO like_dedupe (slug, visitor_hash) VALUES (?, ?)')
-    .bind(slug, hash)
-    .run();
-
-  if (dedupe.meta.changes > 0) {
-    await c.env.DB.prepare(
-      `INSERT INTO likes (slug, count) VALUES (?, 1)
+  const results = await c.env.DB.batch([
+    c.env.DB.prepare(
+      `INSERT INTO likes (slug, count)
+       SELECT ?1, 1 WHERE NOT EXISTS (
+         SELECT 1 FROM like_dedupe WHERE slug = ?1 AND visitor_hash = ?2
+       )
        ON CONFLICT (slug) DO UPDATE SET count = count + 1`
-    )
-      .bind(slug)
-      .run();
-  }
+    ).bind(slug, hash),
+    c.env.DB.prepare(
+      `INSERT INTO like_dedupe (slug, visitor_hash) VALUES (?, ?)
+       ON CONFLICT (slug, visitor_hash) DO NOTHING`
+    ).bind(slug, hash),
+  ]);
 
   maybeCleanup(c);
 
-  return c.json({ ok: true, counted: dedupe.meta.changes > 0 });
+  return c.json({ ok: true, counted: results[0]!.meta.changes > 0 });
 });
 
 export default metrics;

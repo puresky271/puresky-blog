@@ -1,6 +1,6 @@
 # wrangler.offline.toml — 不登录 Cloudflare 也能本地跑的配置：npm run dev:offline
 #
-# 和 wrangler.toml 相同，只是去掉了 [ai] 绑定（Workers AI 只能连远端）。
+# 单独保留离线 D1/KV 本地状态，使用本地 R2，去掉只能连远端的 Workers AI。
 # 没有 AI 时评论审核按 fail-closed 处理：规则拦不住的一律送人工审，不会放行。
 # 改 wrangler.toml 的绑定时同步改这里。
 
@@ -27,7 +27,8 @@ MUSIC_PLAYLISTS = "8385925605"
 [[d1_databases]]
 binding = "DB"
 database_name = "puresky"
-# 用 `wrangler d1 create puresky` 建库后把返回的 id 填进来。
+# Wrangler 以此 ID 定位离线开发库。沿用历史 ID，避免切断已有数据。
+# npm run db:local 同时迁移普通和离线库；仅更新离线库可执行 npm run db:offline。
 database_id = "REPLACE_WITH_D1_DATABASE_ID"
 
 [[kv_namespaces]]
