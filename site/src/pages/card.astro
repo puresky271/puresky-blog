@@ -4,7 +4,7 @@
  *
  * 一张实体名片的比例（90 × 54），指针移动时 3D 倾斜，表面一层跟着指针走的光泽；
  * 点击（或回车、空格）翻面，背面是指向博客的二维码（构建期生成 SVG，不依赖外部服务）。
- * 下方可以保存联系人（vCard）、复制链接。
+ * 下方可以保存联系人（vCard）、复制链接和打开头像直链。
  * 背景是和首页同一份天色的天空与粒子。
  */
 import QRCode from 'qrcode';
@@ -20,8 +20,8 @@ const siteUrl = new URL(import.meta.env.BASE_URL, Astro.site).href;
 const host = new URL(siteUrl).host + new URL(siteUrl).pathname.replace(/\/$/, '');
 const [github, posts] = await Promise.all([getGitHubSnapshot(), getPosts()]);
 const avatar = github?.user?.avatarUrl
-  ? `${github.user.avatarUrl}${github.user.avatarUrl.includes('?') ? '&' : '?'}s=200`
-  : `https://github.com/${GITHUB.username}.png?size=200`;
+  ? `${github.user.avatarUrl}${github.user.avatarUrl.includes('?') ? '&' : '?'}s=240`
+  : `https://github.com/${GITHUB.username}.png?size=240`;
 
 // 二维码：currentColor 着色，亮暗主题下都跟随名片文字颜色。
 const qr = (await QRCode.toString(siteUrl, { type: 'svg', margin: 0, errorCorrectionLevel: 'M' }))
@@ -113,6 +113,10 @@ const stats = [
           <Icon name="link" size={16} />
           <span data-copy-label>复制链接</span>
         </button>
+        <a class="btn btn-ghost" href={avatar} target="_blank" rel="noopener">
+          <Icon name="link" size={16} />
+          头像直链
+        </a>
       </div>
     </div>
   </section>
