@@ -188,7 +188,7 @@ export const CATEGORY_IDS = CATEGORIES.map((c) => c.id) as [CategoryId, ...Categ
 /** 二级分类。category 与 categoryId 的组合在构建期校验。 */
 export const SUBCATEGORIES = [
   { id: 'ai-llm', category: 'technology', label: 'AI 与大模型', blurb: '模型行为、角色系统和 AI 应用。' },
-  { id: 'before-learning-ai', category: 'technology', label: '在正式学AI之前', blurb: '进入深度学习与大模型之前必补的经典人工智能底座：搜索，博弈，逻辑，概率与决策规划。' },
+  { id: 'before-learning-ai', category: 'technology', label: '在正式学AI之前', blurb: '进入深度学习与大模型之前必补的经典人工智能底座：搜索，博弈，群智能，逻辑，概率与决策规划。' },
   { id: 'context-prompt', category: 'technology', label: '上下文与提示词', blurb: '提示词、上下文装配和检索。' },
   { id: 'system-engineering', category: 'technology', label: '系统工程', blurb: '性能、并发、缓存、可观测性和可靠性。' },
   { id: 'frontend-tools', category: 'technology', label: '前端与工具', blurb: '界面、浏览器、Git 和开发工具。' },
@@ -319,6 +319,9 @@ export const TAGS = [
   { name: '对抗搜索', slug: 'adversarial-search', group: 'tech', blurb: '双人零和博弈树上的 Minimax 极小极大推演，Alpha-Beta 剪枝与深度受限评估。' },
   { name: '蒙特卡洛树搜索', slug: 'mcts', group: 'tech', blurb: '结合多臂老虎机 UCB1 与随机模拟的非对称树搜索，也是 AlphaGo 与 AlphaZero 的核心规划引擎。' },
   { name: '分支限界', slug: 'branch-and-bound', group: 'tech', blurb: '在状态空间树上借助可采纳下界剪除劣质子树的精确优化搜索框架，其最佳优先形态等价于树上的 A*。' },
+  { name: '群智能', slug: 'swarm-intelligence', group: 'tech', blurb: '由大量简单个体通过局部交互与间接通信涌现出全局寻优能力的计算范式，代表算法是蚁群算法与粒子群算法。' },
+  { name: '蚁群算法', slug: 'ant-colony-optimization', group: 'tech', blurb: '受蚂蚁觅食信息素正反馈启发，在离散构造图上求解 TSP，车辆路径与网络路由等组合优化问题的群智能算法。' },
+  { name: '元启发式优化', slug: 'metaheuristics', group: 'tech', blurb: '面向 NP-hard 大规模优化问题的高层启发式搜索框架，在有限算力下平衡全局探索与局部开发以逼近最优解。' },
   { name: '测试', slug: 'testing', group: 'tech', blurb: '单元测试、集成测试与断言设计。' },
   { name: 'MCP', slug: 'mcp', group: 'tech', blurb: 'Model Context Protocol 的配置与接入。' },
   { name: 'Agent', slug: 'agent', group: 'tech', blurb: '编码 Agent 与自主任务执行。' },
@@ -479,6 +482,7 @@ export const SERIES = [
   { name: 'python数值分析', blurb: '贯通 NumPy 向量化底座、Pandas 表格分析与 Matplotlib 面向对象可视化，从底层心智模型走向完整数据实战。' },
   { name: '东大创造情报入试', blurb: '东京大学情報理工学系研究科 創造情報学専攻 入试真题的完整拆解与实现。' },
   { name: '经典AI搜索算法', blurb: '从状态空间建模与 DFS/BFS 起步，贯通 A*，Minimax，MCTS 与 B5 最佳任务分配分支限界实战。' },
+  { name: '群智能算法', blurb: '从自然界自组织涌现机制出发，贯通离散图组合寻优的蚁群算法（ACO）与连续空间寻优的粒子群算法（PSO）。' },
 ] as const;
 
 /** 中文平均阅读速度，字/分钟。 */
