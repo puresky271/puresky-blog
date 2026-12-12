@@ -17,11 +17,13 @@ import path from 'node:path';
 
 import { createMarkdownProcessor } from '@astrojs/markdown-remark';
 
+import { inspectPost } from '../scripts/release.mjs';
 import { countWords, parse, serialize } from './frontmatter.mjs';
 import { formatCode } from './format-code.mjs';
 import { createGit } from './git.mjs';
 import { guard, guardAsset, HttpError, json, readBody, send } from './http.mjs';
 import { rehypePreviewImages } from './preview-images.mjs';
+import { createReceiptReader } from './release.mjs';
 import { applyVocabOp, readVocab, writeVocab } from './vocab.mjs';
 
 const LEADERBOARD_REL = 'src/data/leaderboard.json';
@@ -307,6 +309,7 @@ export function createEditorApi({ root, markdown }) {
   }
   const leaderboardFile = inData('leaderboard.json');
   const git = createGit({ repoRoot, postsRel: toRepo(postsDir), configRel: toRepo(configFile), dataRel: toRepo(leaderboardFile) });
+  const publishedPost = createReceiptReader();
   // 每次 dev server（重新）启动都会重新创建这个接口：前端改完词表后靠它变了没有，判断重启是否已经完成。
   const boot = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
   let renderer = null;
@@ -618,6 +621,28 @@ export function createEditorApi({ root, markdown }) {
     return { html, headings: metadata.headings };
   }
 
+  async function postReceipt(slug, refresh) {
+    const found = await fileOf(slug);
+    if (!found) throw new HttpError(404, '本机找不到这篇文章');
+    const before = await fs.stat(found.file);
+    const [local, source] = await Promise.all([
+      inspectPost(root, found.file),
+      git.postSourceState(toRepo(found.file)),
+    ]);
+    const remote = await publishedPost(local.slug, refresh);
+    const after = await fs.stat(found.file);
+    if (after.mtimeMs !== before.mtimeMs || after.size !== before.size) throw new HttpError(409, '核对期间文章有变化，请重新核对');
+    let state = remote.state;
+    if (state === 'ready') {
+      if (!remote.fingerprint) state = 'absent';
+      else state = !local.missing.length && remote.fingerprint === local.fingerprint ? 'match' : 'different';
+    }
+    return {
+      slug, mtime: after.mtimeMs, missing: local.missing, source, state,
+      generatedAt: remote.generatedAt ?? null, version: remote.version ?? null, url: remote.url ?? null,
+    };
+  }
+
   async function asset(rel) {
     const file = inPosts(String(rel).replace(/^\.\//, ''));
     const type = IMAGE_TYPES[path.extname(file).toLowerCase()];
@@ -652,6 +677,8 @@ export function createEditorApi({ root, markdown }) {
           return send(res, 200, { posts: await listPosts() });
         case 'GET /post':
           return send(res, 200, await readPost(q('slug')));
+        case 'GET /post/release':
+          return send(res, 200, await postReceipt(checkSlug(q('slug')), q('refresh') === '1'));
         case 'POST /post':
           return send(res, 200, await savePost(await json(req)));
         case 'DELETE /post':

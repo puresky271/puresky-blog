@@ -34,6 +34,7 @@
 
   import { api } from './client';
   import CodeEditor from './CodeEditor.svelte';
+  import PostReceipt from './PostReceipt.svelte';
   import { countText, ed, relative, type View } from './store.svelte';
   import Toolbar from './Toolbar.svelte';
 
@@ -62,11 +63,11 @@
   const publish = $derived.by(() => {
     switch (ed.docSync) {
       case 'synced':
-        return { label: '已发布', hint: '这篇的最新版本已经在 GitHub 上了', done: true };
+        return { label: '无待推送', hint: '当前没有要推送的改动', done: true };
       case 'unpushed':
         return { label: '推送', hint: '已经提交，还没推送到 GitHub', done: false };
       default:
-        return { label: '发布', hint: '保存、提交这篇（连同分类标签的改动），再推送到 GitHub', done: false };
+        return { label: '提交并推送', hint: '保存、提交这篇（连同分类标签的改动），再推送到 GitHub', done: false };
     }
   });
 
@@ -351,7 +352,7 @@
 
       <div class="actions">
         {#if !doc.isNew}
-          <a class="ed-icon" href={`/posts/${doc.previousSlug}/`} target="_blank" rel="noopener" title="在站点里打开" aria-label="在站点里打开"><Icon icon={iArrowSquareOut} size={17} /></a>
+          <a class="ed-icon" href={`/posts/${doc.previousSlug}/`} target="_blank" rel="noopener" title="打开本机预览" aria-label="打开本机预览"><Icon icon={iArrowSquareOut} size={17} /></a>
         {/if}
         <button type="button" class="ed-icon" onclick={toggleFocus} title="专注：收起两侧栏（Ctrl+Shift+F）" aria-label="专注模式" aria-pressed={focusMode}>
           <Icon icon={focusMode ? iCornersIn : iCornersOut} size={17} />
@@ -363,10 +364,11 @@
           <Icon icon={iFloppyDisk} size={15} />{doc.isNew ? '创建' : '保存'}
         </button>
         <button type="button" class="ed-btn primary" onclick={() => ed.publishCurrent()} disabled={publish.done || ed.publishing || ed.gitBusy || ed.restarting} title={publish.hint}>
-          {#if ed.publishing}<span class="ed-spinner"></span>发布中{:else}<Icon icon={publish.done ? iCheck : iCloudArrowUp} size={15} />{publish.label}{/if}
+          {#if ed.publishing}<span class="ed-spinner"></span>推送中{:else}<Icon icon={publish.done ? iCheck : iCloudArrowUp} size={15} />{publish.label}{/if}
         </button>
       </div>
     </header>
+    <PostReceipt slug={doc.previousSlug} mtime={doc.mtime} dirty={ed.dirty || doc.isNew} draft={Boolean(doc.frontmatter.draft)} busy={ed.saving || ed.gitBusy || ed.restarting} />
 
     {#if ed.restore}
       <div class="ed-banner warn">
@@ -442,7 +444,7 @@
         {:else if ed.issues.length}
           {ed.issues.length} 条建议
         {:else}
-          <Icon icon={iCheck} size={13} />可以发布
+          <Icon icon={iCheck} size={13} />文章设置齐全
         {/if}
       </button>
     </footer>
@@ -451,7 +453,7 @@
   <main class="welcome">
     <span class="welcome-mark" aria-hidden="true"></span>
     <h1>写点什么吧</h1>
-    <p>从左边选一篇文章继续写，或者新建一篇。保存后站点会立即热更新；写完点右上角的「发布」，这篇就提交并推送到 GitHub 了。</p>
+    <p>从左边选一篇文章继续写，或者新建一篇。保存后可以在本机预览，写完点「提交并推送」同步到 GitHub。</p>
     <button type="button" class="ed-btn primary big" onclick={() => ed.newPost()}><Icon icon={iPlus} size={17} />新文章</button>
     <p class="welcome-tip">分类、标签、系列在左侧「整理」里管理；要挑着提交、看改了什么，去「提交」。按 <kbd>Ctrl</kbd> <kbd>/</kbd> 看全部快捷键。</p>
   </main>

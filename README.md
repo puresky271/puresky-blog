@@ -65,6 +65,12 @@ npm run check
 npm run build
 ```
 
+### 本地编辑器与发布
+
+本地文章编辑器只在 `astro dev` 中注入。Svelte 和 CodeMirror 前端位于 `site/src/editor/`，本机 API 位于 `site/editor/`。预览复用站点的 Markdown 管线。编辑器可以提交文章目录、`config.ts` 和模型榜单文件的改动。
+
+编辑器分别显示正文的 Git 推送状态和正式站回执。回执按文章内容及本地引用图片的指纹核对，能识别只换了配图的情况。停掉本机站点开发服务后，从仓库根目录运行 `npm run deploy:site`，部署脚本会核对公开文章的配图、构建并上传站点。部署成功后，在编辑器里刷新回执即可打开线上文章。
+
 ## 历史
 
 - **2026.07**　Hydrogen，第一版。

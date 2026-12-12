@@ -254,6 +254,7 @@ class EditorStore {
     if (this.doc.isNew || this.dirty) return 'unsaved';
     if (!this.git) return 'unknown';
     if (this.relatedChanges(this.git).length) return 'uncommitted';
+    if (!this.git.upstream || this.git.behind) return 'unknown';
     if (this.git.ahead) return 'unpushed';
     return 'synced';
   });
@@ -331,24 +332,29 @@ class EditorStore {
     return this.ask('放弃未保存的修改？', `当前文章有没保存的改动，${action}后会丢失（本地草稿仍会保留一份）。`, `放弃并${action}`, true);
   }
 
+  #openRequest = 0;
+
   async open(slug: string) {
+    const request = ++this.#openRequest;
     this.mode = 'write';
     if (this.doc && slug === this.doc.previousSlug) return;
     if (!(await this.confirmLeave('切换'))) return;
     try {
       const file = await api.read(slug);
+      if (request !== this.#openRequest) return;
       this.setDoc({ slug: file.slug, previousSlug: file.slug, openedAs: file.slug, isNew: false, frontmatter: { tags: [], ...file.frontmatter }, body: file.body, mtime: file.mtime });
       this.savedAt = file.mtime;
       history.replaceState(null, '', `?post=${encodeURIComponent(file.slug)}`);
       this.checkLocalDraft();
     } catch (error) {
-      this.toast('error', message(error));
+      if (request === this.#openRequest) this.toast('error', message(error));
     }
   }
 
   async newPost() {
     this.mode = 'write';
     if (!(await this.confirmLeave('新建'))) return false;
+    this.#openRequest++;
     const date = today();
     let slug = `post-${date.replace(/-/g, '')}`;
     for (let i = 2; this.posts.some((p) => p.slug === slug); i += 1) slug = `post-${date.replace(/-/g, '')}-${i}`;
@@ -364,6 +370,7 @@ class EditorStore {
   }
 
   close() {
+    this.#openRequest++;
     this.doc = null;
     this.saved = '';
     this.restore = null;
@@ -388,25 +395,28 @@ class EditorStore {
     }
     this.saving = true;
     try {
+      const sent = { slug: doc.slug, frontmatter: cleaned(doc.frontmatter), body: doc.body };
       const result = await api.save({
-        slug: doc.slug,
+        ...sent,
         previousSlug: doc.isNew ? null : doc.previousSlug,
-        frontmatter: cleaned(doc.frontmatter),
-        body: doc.body,
         create: doc.isNew,
         baseMtime: doc.mtime,
         force,
       });
+      if (this.doc !== doc) {
+        await Promise.all([this.loadPosts(), this.refreshGit(true)]);
+        return false;
+      }
       const oldKey = DRAFT_KEY + (doc.previousSlug ?? 'new');
-      if (result.body !== doc.body) {
+      if (result.body !== doc.body && doc.body === sent.body) {
         doc.body = result.body;
         this.cm?.load(result.body);
       }
-      if (result.frontmatter.cover !== doc.frontmatter.cover) doc.frontmatter.cover = result.frontmatter.cover as string | undefined;
+      if (result.frontmatter.cover !== doc.frontmatter.cover && doc.frontmatter.cover === sent.frontmatter.cover) doc.frontmatter.cover = result.frontmatter.cover as string | undefined;
       doc.previousSlug = result.slug;
       doc.isNew = false;
       doc.mtime = result.mtime;
-      this.saved = snapshot(doc);
+      this.saved = snapshot({ ...doc, slug: result.slug, frontmatter: result.frontmatter, body: result.body });
       this.savedAt = Date.now();
       try {
         localStorage.removeItem(oldKey);
@@ -419,7 +429,7 @@ class EditorStore {
       await Promise.all([this.loadPosts(), this.refreshGit(true)]);
       return true;
     } catch (error) {
-      if (error instanceof ApiError && error.code === 'conflict') return this.resolveConflict();
+      if (this.doc === doc && error instanceof ApiError && error.code === 'conflict') return this.resolveConflict();
       this.toast('error', `保存失败：${message(error)}`);
       return false;
     } finally {
@@ -706,15 +716,17 @@ class EditorStore {
     const doc = this.doc;
     if (!doc || this.publishing || this.gitBusy) return;
     if ((this.dirty || doc.isNew) && !(await this.save())) return;
+    if (this.doc !== doc || this.dirty || this.publishing || this.gitBusy) return;
     this.publishing = true;
     this.gitBusy = true;
     let log = '';
     try {
       const status = await api.git();
       this.git = status;
+      if (this.doc !== doc || this.dirty) return;
       const files = this.relatedChanges(status);
-      if (!files.length && !status.ahead) {
-        this.toast('info', '这篇已经在 GitHub 上了，没有要发布的改动');
+      if (!files.length && !status.ahead && status.upstream && !status.behind) {
+        this.toast('info', '当前没有要推送的改动');
         return;
       }
       let hash: string | null = null;
@@ -729,10 +741,10 @@ class EditorStore {
       this.git = pushed.status;
       this.gitLog = log;
       const href = this.commitUrl(hash);
-      this.toast('ok', doc.frontmatter.draft ? '已推送（这篇还是草稿，线上看不到）' : '已发布到 GitHub', href ? { label: '看提交', href } : undefined);
+      this.toast('ok', doc.frontmatter.draft ? '草稿正文已推送到 GitHub' : '已推送到 GitHub', href ? { label: '看提交', href } : undefined);
     } catch (error) {
       this.gitLog = [log, message(error)].filter(Boolean).join('\n');
-      this.toast('error', '发布没有完成', { label: '看日志', run: () => (this.mode = 'git') });
+      this.toast('error', log ? '已提交，推送失败' : '未完成推送', { label: '看日志', run: () => (this.mode = 'git') });
       await this.refreshGit(true);
     } finally {
       this.publishing = false;

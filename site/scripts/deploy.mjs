@@ -1,5 +1,5 @@
 /**
- * deploy.mjs — 把本机构建好的 dist/ 上传到 Cloudflare（只有静态资源的 Worker，配置见 ../wrangler.jsonc）。
+ * deploy.mjs — 预检本机素材，构建并核对发布回执，再上传到静态资源 Worker。
  *
  *   npm run deploy            构建 + 搜索索引 + 上传
  *
@@ -10,10 +10,11 @@
  */
 
 import { spawnSync } from 'node:child_process';
-import { existsSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { checkPublishInputs, unpublishedMedia, verifyRelease } from './release.mjs';
 
 const site = fileURLToPath(new URL('..', import.meta.url));
 const wrangler = fileURLToPath(new URL('../../worker/node_modules/wrangler/bin/wrangler.js', import.meta.url));
@@ -23,13 +24,22 @@ if (!existsSync(wrangler)) {
   console.error('找不到 wrangler：先在 worker/ 里运行一次 npm install。');
   process.exit(1);
 }
-if (!existsSync(new URL('../dist/index.html', import.meta.url))) {
-  console.error('dist/ 不存在：先运行 npm run build。');
-  process.exit(1);
-}
 for (const name of ['home', 'about']) {
   const found = ['png', 'jpg', 'jpeg', 'webp', 'avif'].some((ext) => existsSync(new URL(`../src/assets/local/${name}.${ext}`, import.meta.url)));
   if (!found) console.warn(`提示：src/assets/local/ 里没有 ${name} 插画，这次部署会用仓库里的默认插画。`);
+}
+
+try {
+  const before = await checkPublishInputs(site);
+  // 直接调用此脚本也必须构建，避免拿当前工作树的回执去签一份旧 dist。
+  const build = spawnSync('npm run build', { cwd: site, shell: true, stdio: 'inherit' });
+  if (build.status !== 0) process.exit(build.status ?? 1);
+  const manifest = JSON.parse(readFileSync(path.join(site, 'dist/data/release.json'), 'utf8'));
+  verifyRelease(before, await checkPublishInputs(site), manifest);
+  console.log(`文章发布回执：${before.length} 篇，版本 ${manifest.version.slice(0, 12)}。`);
+} catch (error) {
+  console.error(error.message);
+  process.exit(1);
 }
 
 /*
@@ -37,7 +47,7 @@ for (const name of ['home', 'about']) {
  * public/ 下的文件会被 astro build 原样拷进 dist，这里在上传前摘掉；本地曲库是构建期扫描
  * public/media/songs 生成的，线上置空，免得播放器挂着一首打不开的歌。
  */
-for (const rel of ['media/songs', 'media/panorama']) {
+for (const rel of unpublishedMedia) {
   rmSync(path.join(site, 'dist', rel), { recursive: true, force: true });
 }
 const localLibrary = path.join(site, 'dist', 'data', 'local-songs.json');

@@ -293,5 +293,21 @@ export function createGit({ repoRoot, postsRel, configRel, dataRel }) {
     });
   }
 
-  return { status, diff, commit, push, pull, sync, history, undo };
+  /** 只比对本篇正文。配图可能只留在本机，正式站是否带上配图由构建回执确认。 */
+  async function postSourceState(file) {
+    if (!inScope(file)) throw new HttpError(400, '文章路径超出范围');
+    const [working, local, upstream] = await Promise.all([
+      git(['hash-object', '--', file], true),
+      git(['ls-tree', '-z', 'HEAD', '--', file], true),
+      git(['ls-tree', '-z', '@{u}', '--', file], true),
+    ]);
+    const blob = (result) => /^\d+ blob ([0-9a-f]+)\t/.exec(result.stdout)?.[1];
+    if (!working.ok || !local.ok) return 'unknown';
+    const current = working.stdout.trim();
+    if (upstream.ok && current === blob(upstream)) return 'pushed';
+    if (current !== blob(local)) return 'uncommitted';
+    return upstream.ok ? 'unpushed' : 'unknown';
+  }
+
+  return { status, diff, commit, push, pull, sync, history, undo, postSourceState };
 }

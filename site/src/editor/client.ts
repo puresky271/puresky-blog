@@ -55,6 +55,17 @@ export interface PostFile {
   mtime: number;
 }
 
+export interface PostReceipt {
+  slug: string;
+  mtime: number;
+  missing: string[];
+  source: 'pushed' | 'uncommitted' | 'unpushed' | 'unknown';
+  state: 'match' | 'different' | 'absent' | 'no-receipt' | 'unavailable';
+  generatedAt: string | null;
+  version: string | null;
+  url: string | null;
+}
+
 export interface Category {
   id: string;
   label: string;
@@ -193,6 +204,7 @@ export const api = {
   ping: () => call<{ ok: true; boot: string }>('/ping'),
   list: () => call<{ posts: PostSummary[] }>('/posts').then((r) => r.posts),
   read: (slug: string) => call<PostFile>(`/post?slug=${encodeURIComponent(slug)}`),
+  receipt: (slug: string, refresh = false) => call<PostReceipt>(`/post/release?slug=${encodeURIComponent(slug)}${refresh ? '&refresh=1' : ''}`),
   save: (payload: { slug: string; previousSlug?: string | null; frontmatter: Frontmatter; body: string; create?: boolean; baseMtime?: number | null; force?: boolean }) =>
     post<{ slug: string; ext: string; mtime: number; body: string; frontmatter: Frontmatter }>('/post', payload),
   remove: (slug: string) => call<{ ok: true }>(`/post?slug=${encodeURIComponent(slug)}`, { method: 'DELETE' }),
