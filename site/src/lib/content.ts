@@ -14,6 +14,12 @@ import { formatDateISO, readingMinutes, seriesAnchor, wordCount } from '@/lib/fo
 export type Post = CollectionEntry<'posts'>;
 export type Illustration = CollectionEntry<'illustrations'>;
 export type Project = CollectionEntry<'projects'>;
+export const projectStatus = {
+  active: '进行中',
+  maintained: '维护中',
+  paused: '暂停',
+  archived: '已归档',
+} as const;
 export type Friend = CollectionEntry<'friends'>;
 
 const showDrafts = import.meta.env.DEV;

@@ -1,26 +1,32 @@
 ---
 name: puresky blog
-tagline: 这个博客本身。静态 Astro 站点加一个 Cloudflare Worker，首页实时接 GitHub 和网易云。
+tagline: 这个博客本身。Astro 静态站点配 Cloudflare Worker 后端，带实时天色舞台，45 种交互动画，模型榜单与本机编辑器。
+cover: ./covers/puresky-blog.webp
+coverAlt: 纸飞机飞过蓝天，阳光照亮右下方的云层。
 weight: 99
 status: active
-since: '2026'
-stack: ['Astro 7', 'Svelte 5', 'Tailwind v4', 'Cloudflare Workers', 'D1', 'KV']
+since: '2026-10'
+stack: ['Astro 7', 'Svelte 5', 'Tailwind v4', 'Cloudflare Workers', 'D1', 'KV', 'R2']
 repo: puresky271/puresky-blog
 featured: true
 ---
 
-第二版。第一版 Hydrogen 把整套视觉从氢原子物理推导出来，好玩，但读者要先理解那套隐喻才能找到文章。
-这一版反过来：界面不讲概念，只把内容、动态和状态摆清楚。
+个人博客第二版（第一版 Hydrogen 始于 2026 年 7 月，当前第二版仓库于 10 月发布）。第一版把整套视觉从氢原子物理推导出来，有意思，但读者需要先理解那套隐喻才能找到文章。这一版反过来，界面不讲多余概念，只把内容，动态和状态摆清楚。
 
-### 结构
+## 静态站点与实时天色
 
-站点是纯静态的 Astro，交互部分用 Svelte 岛屿按需水合。
-页面切换走 View Transitions，播放器挂在跨页面持久的节点上，换页时音乐不断。
+站点使用 Astro 7 生成纯静态页面，交互部分用 Svelte 5 岛屿按需水合，全站切页走 View Transitions，全局播放器挂在持久节点上跨页不断。
 
-GitHub 和网易云的数据在构建期抓一份快照直接渲染进页面，
-运行时再由 Worker 刷新。Worker 挂了，页面上依然是上次构建时的数据，而不是一片空白。
+GitHub 动态，力扣刷题日历，网易云歌单以及大模型价格在构建期抓取快照直接渲染进首屏，浏览器打开后再由 Worker 按需刷新。即便后端暂时不可用，页面上依然保留上次构建时的真实数据。首页与全局氛围还接入了按沈阳日出日落划分的四段天色与 Open-Meteo 实时天气，驱动天空色板，粒子场与昼夜插画切换。
 
-### 后端
+## 内容管线与交互能力
 
-Worker 负责 GitHub OAuth、评论、浏览数和点赞，以及 GitHub 与网易云接口的代理和缓存。
-评论审核先跑确定性规则，再问 Workers AI，模型输出解析不了就送人工审，不放行。
+文章集合在构建期受控校验分类，二级方向和标签词表。正文区分常规文档与随笔“手记”两套版式，支持中英逐段对照的论文精读与精选收录排版，内置终端块，速记卡，振假名与本地 KaTeX 公式渲染，并由 Pagefind 生成静态全文检索。
+
+通过统一的 `:::animation` 挂载管线，文章内已集成 45 种 Svelte 交互组件，既覆盖数据结构与算法单步演示，也包含多组外部研究站点与设计系统的 1:1 交互复刻。关于页合并了编码动态与可筛选技术栈，并挂载“近期大模型的个人评测”五档榜单。
+
+## 本机编辑器与 Worker 后端
+
+开发模式下注入只在本地回环地址可用的 `/__editor/` 编辑器，基于 CodeMirror 6，集成文章写作，整理，指定目录 Git 提交和模型榜单管理四种模式，预览复用站点同一套 Markdown 与动画管线。
+
+线上后端运行在 Cloudflare Workers，基于 Hono，D1，KV 与 R2 承载 GitHub OAuth 登录，评论，浏览数与点赞，媒体 Range 直出，GitHub 与网易云缓存代理，以及确定性规则配合 Workers AI 的 fail-closed 内容审核。

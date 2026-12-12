@@ -1,23 +1,39 @@
 ---
 name: idiolect
-tagline: 从原作台词里量出角色的说话方式，写成可验证的 prompt 约束，再用评测证明它确实更像了。
+tagline: 面向对话式 AI 的零依赖上下文契约编译器，非补偿双轴与语型相似度评测引擎，以及交互式 HCI 审计工作台。
+cover: ./covers/idiolect.webp
+coverAlt: 砖红底上的五行节点以疏密表现说话节奏，细线连接不同语句的停顿位置。
 weight: 98
 status: active
-since: '2026'
-stack: ['Python', 'LLM', 'Prompt 工程', '评测']
+since: '2026-09'
+stack: ['Python', 'TypeScript', 'Next.js', '上下文工程', '双轴评测']
 repo: puresky271/idiolect
+demo: https://puresky271.github.io/idiolect/
 featured: true
 ---
 
-通用模型扮演角色，聊着聊着就会滑向同一副客服腔：话越说越长、动不动来一句「你的感受我完全能理解」、结尾还要升华一下。
-这个项目反着来，先从角色原本的台词里量出 ta 说话的习惯，再把这些数字写成 prompt 里的硬约束。
+对话模型在实际运行中常沿两个独立方向失真。表达侧容易滑向冗长谄媚的助手腔，事实侧则常把过期历史当作当前状态，或编造未观测到的信息。评测脚本自身也容易出现空洞通过，例如把空回复算进分母，在证据被预算裁剪后错怪模型幻觉，或在存在未声明变更时横向比较两批实验。
 
-### 两条评测轴
+v0.2.0 将 idiolect 从“台词蒸馏工具”重构为面向对话式 AI 的通用契约编译，双轴行为验证与 HCI 审计引擎。核心发行包保持纯 Python 3.11+ 标准库实现，运行时零第三方依赖。
 
-一条问「像不像这个角色」，一条问「有没有被它能看到的证据约束住」。
-两轴分开判定、分开汇总，不加权成一个总分。
+## Core + DomainPack 插件架构
 
-### 装配与评测
+系统通过 `DomainPack` 协议将无状态运行时与领域知识解耦，支持声明式配置，`--pack-dir` 挂载与 Python entry-points 扩展。仓库内置中英双语苏格拉底教学导师（`socratic-tutor`）与临床预检分诊（`clinical-triage`）两个参考场景，原本的 MyGO!!!!! 五角色语型基线抽离为外部领域包 `packs/mygo`，只保留聚合统计数字与 130 格场景基线，不含任何原作台词。
 
-四层装配（canon / voice / style_target / turn_logic）随仓库发布，运行时零第三方依赖。
-评测全程离线、零密钥，改 prompt 之前之后各跑一次，用数字判断有没有变好。
+## 上下文契约编译与出站边界
+
+`idiolect.workspace` 按 12 层前缀稳定顺序编译上下文，支持整块预算摘除追踪（`trace`），`canonical_key` 跨渠道去重与注入疲劳冷却。输入侧通过 `evidence-context/v1` 三态观察者证据合同（`current`，`history` 与 `unknown`），脱敏 `explicit-snapshot/v1` 快照以及 OpenTelemetry GenAI OTLP-JSON 桥接接入，在编译前机械拦截越权字段和评估真值泄漏。
+
+出站侧由 `response-boundary/v1` 确定性剥离思考标签，DSML 与协议伪影，保护合法代码围栏并输出不含原文的 SHA-256 审计指纹。`idiolect.pragmatics` 内置 6 类中英双语结构反谄媚规则用于约束助手腔。
+
+## 非补偿双轴评测与变异自检
+
+评测将“风格与语用”（`style`），“认识论接地”（`epistemic` 及可选的时空与长上下文压力套件）和“角色语型相似度”（`voice-similarity`，衡量分布保真度，锚点复合分与 N×N 跨角色区分矩阵）独立判定，绝不加权合成总分，空回复与干跑占位严格排除在分母之外。
+
+`idiolect selftest` 在真实评测主链上运行 25 个单点变异体（24 个缺陷变异体必检出，1 个等价套壳变异体 `M19` 保持同判）与 9 组健康反控制，配合每次运行的金丝雀检查与 fail-closed 实验对比锁验证评测器自身可靠。
+
+## 本地审计工作台与 CI 集成
+
+`idiolect serve` 零依赖启动打包在发行包内的本地 HCI 审计工作台（同源 Next.js 15 静态站点发布于 GitHub Pages），提供上下文视野模拟，25 变异体矩阵审阅，双语语用沙盒与双盲人工裁决，内置基于精确有理数 `Fraction` 的多标注者一致性统计（Cohen's kappa，Fleiss' kappa 与 Krippendorff's alpha）与 EvalGen 对齐。
+
+面向工程集成，仓库全部以标准库提供 8 份 Draft 2020-12 JSON Schema，原生 JUnit XML 与 SARIF 2.1.0 报告，带校验和的 `.idiolect.zip` 产物归档，`pytest11` 插件与 `pre-commit` 钩子。

@@ -1,127 +1,128 @@
 ---
-/**
- * 项目：精选项目里权重最高的那个独占一行，其余两列并列；
- * 后面列出 GitHub 上其余公开仓库，数据来自构建期快照。
- */
-import ProjectCard from '@/components/project/ProjectCard.astro';
+import '@fontsource/noto-serif-sc/800.css';
+
+import ProjectPoster from '@/components/project/ProjectPoster.astro';
 import Icon from '@/components/ui/Icon.astro';
 import PageHeader from '@/components/ui/PageHeader.astro';
 import { GITHUB } from '@/config';
 import Base from '@/layouts/Base.astro';
-import { getProjects } from '@/lib/content';
-import type { Project } from '@/lib/content';
-import { formatCount, formatDate } from '@/lib/format';
-import { getGitHubSnapshot } from '@/lib/snapshots';
+import { getProjects, projectStatus } from '@/lib/content';
+import { formatCount, formatDate, withBase } from '@/lib/format';
+import { getGitHubSnapshot, getPublicRepoStars } from '@/lib/snapshots';
 
 const [projects, github] = await Promise.all([getProjects(), getGitHubSnapshot()]);
-const repoByName = new Map((github?.repos ?? []).map((r) => [r.fullName.toLowerCase(), r]));
+const cards = await Promise.all(projects.map(async (project) => {
+  const { privateRepo, repo } = project.data;
+  const stars = repo && !privateRepo ? await getPublicRepoStars(repo, github) : null;
+  return { project, starLabel: privateRepo ? '私有' : stars === null ? '—' : formatCount(stars) };
+}));
 const listed = new Set(projects.map((p) => p.data.repo?.toLowerCase()).filter(Boolean));
 const others = (github?.repos ?? []).filter((r) => !listed.has(r.fullName.toLowerCase()) && !r.archived).slice(0, 9);
-
-/** 填了 repo 且这个仓库在快照里才有实时数据，没有就让卡片只显示链接。 */
-const repoOf = (project: Project) =>
-  project.data.repo ? repoByName.get(project.data.repo.toLowerCase()) : undefined;
-
-const featured = projects.filter((p) => p.data.featured);
-const more = projects.filter((p) => !p.data.featured);
-const [lead, ...rest] = featured;
 ---
 
-<Base title="项目" description="在做和做过的东西，以及 GitHub 上的其他仓库。">
-  <PageHeader title="项目" count={projects.length} description="在做和做过的东西。仓库数据来自 GitHub。" />
-  <div class="container-page">
-    {
-      lead && (
-        <section aria-labelledby="featured-title">
-          <h2 id="featured-title" class="section-title mb-5">精选项目</h2>
-          <ProjectCard project={lead} repo={repoOf(lead)} index={0} />
-          {rest.length > 0 && (
-            <div class="mt-5 grid gap-5 md:grid-cols-2">
-              {rest.map((project, i) => (
-                <ProjectCard project={project} repo={repoOf(project)} index={i + 1} />
-              ))}
+<Base title="项目" description="五个重点项目的技术档案与 GitHub 仓库目录。">
+  <PageHeader
+    title="项目目录"
+    description="持续维护中的五个重点项目，点卡片看技术档案，其余仓库列在下方。"
+  />
+  <div class="container-page catalog">
+    <ul class="shelf">
+      {cards.map(({ project, starLabel }, index) => (
+        <li class:list={{ lead: project.id === 'mygo-chat' }}>
+          <a class="card card-link project-link" href={withBase(`/projects/${project.id}/`)} aria-label={`查看 ${project.data.name} 的技术档案`}>
+            <div class="art"><ProjectPoster project={project} eager={index < 3} /></div>
+            <div class="info">
+              <p class="summary">{project.data.tagline}</p>
+              <dl class="project-facts">
+                <div><dt>主要技术</dt><dd>{project.data.stack[0] ?? '—'}</dd></div>
+                <div><dt>开始时间</dt><dd>{project.data.since}</dd></div>
+                <div><dt>GitHub 星标</dt><dd>{starLabel}</dd></div>
+              </dl>
+              <div class="card-foot">
+                <span>{projectStatus[project.data.status]}</span>
+                <span class="action">技术档案 <span aria-hidden="true">→</span></span>
+              </div>
             </div>
-          )}
-        </section>
-      )
-    }
+          </a>
+        </li>
+      ))}
+    </ul>
 
-    {
-      more.length > 0 && (
-        <section class="mt-16" aria-labelledby="more-title">
-          <h2 id="more-title" class="section-title mb-5">其他项目</h2>
-          <div class="grid gap-5 md:grid-cols-2">
-            {more.map((project, i) => (
-              <ProjectCard project={project} repo={repoOf(project)} index={featured.length + i} />
-            ))}
-          </div>
-        </section>
-      )
-    }
-
-    {
-      others.length > 0 && (
-        <section class="mt-16" aria-labelledby="repos-title">
-          <div class="mb-5 flex items-end justify-between">
-            <h2 id="repos-title" class="section-title">GitHub 上的其他仓库</h2>
-            <a
-              href={`https://github.com/${GITHUB.username}?tab=repositories`}
-              class="inline-flex items-center gap-1 text-sm text-fg-muted hover:text-accent"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              全部仓库
-              <Icon name="arrow-up-right" size={14} />
-            </a>
-          </div>
-          <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {others.map((repo, i) => (
-              <li data-reveal style={`--reveal-i: ${i}`}>
-                <a href={repo.url} target="_blank" rel="noopener noreferrer" class="card card-link repo">
-                  <span class="flex items-center gap-2 font-medium text-fg">
-                    <Icon name="book-bookmark" size={16} class="text-fg-subtle" />
-                    <span class="truncate">{repo.name}</span>
-                  </span>
-                  <span class="desc">{repo.description ?? '没有描述'}</span>
-                  <span class="meta flex flex-wrap items-center gap-x-3 gap-y-1">
-                    {repo.language && (
-                      <span class="inline-flex items-center gap-1.5">
-                        <span class="h-2 w-2 rounded-full" style={`background: ${repo.languageColor ?? 'var(--fg-subtle)'}`} />
-                        {repo.language}
-                      </span>
-                    )}
-                    <span class="inline-flex items-center gap-1">
-                      <Icon name="star" size={13} />
-                      {formatCount(repo.stars)}
-                    </span>
-                    <span>{formatDate(repo.pushedAt)}</span>
-                  </span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )
-    }
+    <section class="repo-index" aria-labelledby="repos-title">
+      <header>
+        <h2 id="repos-title">其他 GitHub 仓库</h2>
+        <a class="all-repos" href={`https://github.com/${GITHUB.username}?tab=repositories`} target="_blank" rel="noopener noreferrer">
+          全部仓库 <Icon name="arrow-up-right" size={14} />
+        </a>
+      </header>
+      {others.length > 0 && (
+        <ul class="repo-list">
+          {others.map((repo) => (
+            <li>
+              <a href={repo.url} target="_blank" rel="noopener noreferrer">
+                <strong>{repo.name}</strong>
+                {repo.description && <span class="repo-desc">{repo.description}</span>}
+                <span class="repo-meta">
+                  {repo.language && <span>{repo.language}</span>}
+                  <span aria-label={`${repo.stars} 个星标`}><Icon name="star" size={13} />{formatCount(repo.stars)}</span>
+                  <time datetime={repo.pushedAt}>{formatDate(repo.pushedAt)}</time>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   </div>
 </Base>
 
 <style>
-  .repo {
-    display: flex;
-    flex-direction: column;
-    gap: 0.5rem;
-    height: 100%;
-    padding: 1rem 1.1rem;
+  .catalog { padding-bottom: 3.5rem; }
+  .repo-index h2 {
+    font-family: var(--font-serif);
+    font-weight: 800;
+    letter-spacing: -.045em;
+    color: var(--fg);
   }
-  .desc {
-    flex: 1;
-    font-size: 0.875rem;
-    line-height: 1.6;
-    color: var(--fg-muted);
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
+  .shelf, .repo-list { display: grid; }
+  .shelf { gap: clamp(1.4rem, 3vw, 2.25rem); }
+  .shelf > li { min-width: 0; }
+  .project-link { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
+  .info { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+  .summary { flex: 1; margin: 0; padding: 1.35rem 1.35rem 1.55rem; color: var(--fg); font-size: 1rem; line-height: 1.72; }
+  .project-facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--line); }
+  .project-facts > div { display: flex; flex-direction: column; justify-content: center; gap: .2rem; padding: .72rem .25rem; text-align: center; }
+  .project-facts > div + div { border-inline-start: 1px solid var(--line); }
+  .project-facts dt { font-size: .75rem; color: var(--fg-muted); }
+  .project-facts dd { order: -1; color: var(--fg); font-size: 1.04rem; font-weight: 650; line-height: 1.35; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .card-foot { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: .85rem 1.35rem; border-top: 1px solid var(--line); color: var(--fg-muted); font-size: .8125rem; }
+  .action { color: var(--accent); font-weight: 600; }
+  .action span { display: inline-block; margin-left: .15rem; transition: transform 180ms ease; }
+  .project-link:is(:hover, :focus-visible) .action span { transform: translateX(3px); }
+  .repo-index { margin-top: clamp(3.25rem, 7vw, 6rem); }
+  .repo-index header { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+  .repo-index h2 { font-size: clamp(1.35rem, 3vw, 2rem); }
+  .all-repos, .repo-meta, .repo-meta span { display: inline-flex; align-items: center; gap: .3rem; }
+  .all-repos { font-size: .875rem; white-space: nowrap; }
+  .repo-list { column-gap: 2rem; }
+  .repo-list li { min-width: 0; border-top: 1px solid var(--line); }
+  .repo-list a { display: flex; flex-direction: column; gap: .3rem; height: 100%; padding: .85rem 0; }
+  .repo-list strong { overflow-wrap: anywhere; font-weight: 600; }
+  .repo-list a:hover strong, .all-repos:hover { color: var(--accent); }
+  .repo-desc { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--fg-muted); font-size: .875rem; }
+  .repo-meta { margin-top: auto; gap: .8rem; color: var(--fg-muted); font-size: .75rem; }
+  @media (min-width: 680px) {
+    .shelf, .repo-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .lead { grid-column: 1 / -1; }
+    .lead .project-link { display: grid; grid-template-columns: 1.1fr 1fr; }
+    .lead .art :global(.poster) { width: 100%; height: 100%; }
+    .lead .summary { display: grid; align-content: center; padding: clamp(1.25rem, 3vw, 2.4rem); font-size: clamp(1rem, 1.6vw, 1.3rem); }
+  }
+  @media (min-width: 1024px) {
+    .repo-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .project-link, .action span { transition: none; }
+    .project-link:is(:hover, :active), .project-link:is(:hover, :focus-visible) .action span { transform: none; }
   }
 </style>

@@ -115,6 +115,7 @@ const projects = defineCollection({
       status: z.enum(['active', 'maintained', 'paused', 'archived']),
       since: z.string(),
       stack: z.array(z.string()).default([]),
+      privateRepo: z.boolean().default(false),
       /** GitHub 仓库 owner/name。填了就显示实时 star、语言和最近推送。 */
       repo: z
         .string()
@@ -123,6 +124,7 @@ const projects = defineCollection({
       demo: z.url().optional(),
       cover: image().optional(),
       coverAlt: z.string().optional(),
+      coverIncludesTitle: z.boolean().default(false),
       relatedPosts: z.array(z.string()).default([]),
       featured: z.boolean().default(false),
     }),

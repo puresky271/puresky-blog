@@ -61,6 +61,23 @@ export function getGitHubSnapshot(): Promise<GitHubOverview | null> {
   return githubPromise;
 }
 
+/** 组织名下的项目等可能不在个人仓库列表里，单独缓存公开仓库的星标。 */
+export async function getPublicRepoStars(repo: string, github: GitHubOverview | null): Promise<number | null> {
+  const listed = github?.repos.find((item) => item.fullName.toLowerCase() === repo.toLowerCase());
+  if (listed) return listed.stars;
+  const snapshot = await cached(`repo-stars-${encodeURIComponent(repo.toLowerCase())}`, async () => {
+    const response = await fetch(`https://api.github.com/repos/${repo}`, {
+      headers: { 'User-Agent': 'puresky-blog-build' },
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) throw new Error(`GitHub HTTP ${response.status}`);
+    const { stargazers_count: stars } = await response.json() as { stargazers_count?: unknown };
+    if (typeof stars !== 'number' || !Number.isSafeInteger(stars) || stars < 0) throw new Error('GitHub 未返回有效的星标数');
+    return { stars };
+  });
+  return snapshot?.stars ?? null;
+}
+
 export function getPlaylistSnapshot(): Promise<Playlist | null> {
   playlistPromise ??= cached(`playlist-${MUSIC.playlistId}`, () => fetchPlaylist(MUSIC.playlistId));
   return playlistPromise;

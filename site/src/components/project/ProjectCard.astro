@@ -8,8 +8,8 @@
 import type { GitHubRepo } from '@shared/github';
 
 import Icon from '@/components/ui/Icon.astro';
-import type { Project } from '@/lib/content';
-import { formatCount, formatDate } from '@/lib/format';
+import { projectStatus, type Project } from '@/lib/content';
+import { formatCount, formatDate, withBase } from '@/lib/format';
 
 interface Props {
   project: Project;
@@ -21,20 +21,14 @@ const { project, repo, index = 0 } = Astro.props;
 const { name, tagline, status, since, stack, demo } = project.data;
 const repoUrl = project.data.repo ? `https://github.com/${project.data.repo}` : undefined;
 
-const STATUS = {
-  active: '进行中',
-  maintained: '维护中',
-  paused: '暂停',
-  archived: '已归档',
-} as const;
 ---
 
 <article class="card project" data-reveal style={`--reveal-i: ${index}`}>
   <header class="flex items-start justify-between gap-3">
     <div class="min-w-0">
-      <h3 class="text-lg font-semibold tracking-tight text-fg">{name}</h3>
+      <h3 class="text-lg font-semibold tracking-tight text-fg"><a class="hover:text-accent" href={withBase(`/projects/${project.id}/`)}>{name}</a></h3>
       <p class="mt-1 text-[0.8125rem] text-fg-subtle">
-        <span class:list={['status', status]}>{STATUS[status]}</span>
+        <span class:list={['status', status]}>{projectStatus[status]}</span>
         <span class="mx-1.5" aria-hidden="true">·</span>
         始于 {since}
       </p>

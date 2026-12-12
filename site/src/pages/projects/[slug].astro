@@ -1,0 +1,90 @@
+---
+import '@/styles/prose.css';
+import { render } from 'astro:content';
+
+import ProjectPoster from '@/components/project/ProjectPoster.astro';
+import Icon from '@/components/ui/Icon.astro';
+import Base from '@/layouts/Base.astro';
+import { getPosts, getProjects, projectStatus, type Project } from '@/lib/content';
+import { projectCover } from '@/lib/project-cover';
+import { formatCount, formatDate, postPath, withBase } from '@/lib/format';
+import { getGitHubSnapshot } from '@/lib/snapshots';
+
+export async function getStaticPaths() {
+  return (await getProjects()).map((project) => ({ params: { slug: project.id }, props: { project } }));
+}
+
+interface Props { project: Project }
+const { project } = Astro.props;
+const { name, tagline, stack, repo, demo, relatedPosts, status, since } = project.data;
+const [{ Content }, github, posts] = await Promise.all([
+  render(project),
+  repo ? getGitHubSnapshot() : null,
+  relatedPosts.length ? getPosts() : [],
+]);
+const snapshot = github?.repos.find((r) => r.fullName.toLowerCase() === repo?.toLowerCase());
+const articles = relatedPosts.flatMap((id) => posts.filter((post) => post.id === id));
+---
+
+<Base title={`${name} · 技术档案`} description={tagline} image={projectCover(project)?.src}>
+  <article class="container-page dossier">
+    <a class="back" href={withBase('/projects/')}><span aria-hidden="true">←</span> 项目目录</a>
+    <header class="intro">
+      <div class="art"><ProjectPoster project={project} detail eager /></div>
+      <div class="facts">
+        <p class="status">技术档案 · {projectStatus[status]} · 始于 {since}</p>
+        <p class="purpose">{tagline}</p>
+        {stack.length > 0 && <dl><dt>技术栈</dt><dd>{stack.join(' / ')}</dd></dl>}
+        {snapshot && (
+          <p class="snapshot">
+            {snapshot.language && <span>{snapshot.language}</span>}
+            <span aria-label={`${snapshot.stars} 个星标`}><Icon name="star" size={14} />{formatCount(snapshot.stars)}</span>
+            <span aria-label={`${snapshot.forks} 个派生仓库`}><Icon name="git-fork" size={14} />{formatCount(snapshot.forks)}</span>
+            <span>更新于 {formatDate(snapshot.pushedAt)}</span>
+          </p>
+        )}
+        {(repo || demo) && (
+          <div class="links">
+            {repo && <a href={`https://github.com/${repo}`} target="_blank" rel="noopener noreferrer"><Icon name="github-logo" size={16} />GitHub 仓库</a>}
+            {demo && <a href={demo} target="_blank" rel="noopener noreferrer">在线演示 <Icon name="arrow-up-right" size={15} /></a>}
+          </div>
+        )}
+      </div>
+    </header>
+    <div class="reading">
+      <div class="prose"><Content /></div>
+      {articles.length > 0 && (
+        <section class="related" aria-labelledby="related-title">
+          <h2 id="related-title">相关开发记录</h2>
+          <ul>{articles.map((post) => <li><a href={postPath(post.id)}>{post.data.title} <span aria-hidden="true">→</span></a></li>)}</ul>
+        </section>
+      )}
+      <a class="back end" href={withBase('/projects/')}><span aria-hidden="true">←</span> 返回项目目录</a>
+    </div>
+  </article>
+</Base>
+
+<style>
+  .dossier { padding-block: 1.25rem 3.5rem; }
+  .back, .links a, .snapshot span { display: inline-flex; align-items: center; gap: .45rem; }
+  .back, .status, dt, .snapshot { color: var(--fg-muted); font-size: .8125rem; }
+  .back { min-height: 2.75rem; }
+  .back:hover, .links a:hover, .related a:hover { color: var(--accent); }
+  .intro { display: grid; gap: 1.6rem; align-items: center; padding: .8rem 0 clamp(2rem, 5vw, 3.75rem); border-bottom: 1px solid var(--line); }
+  .art { min-width: 0; overflow: hidden; border-radius: var(--radius-card); }
+  .purpose { margin: .65rem 0 1.1rem; font-size: clamp(1.12rem, 2vw, 1.5rem); font-weight: 550; line-height: 1.55; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: .75rem; align-items: baseline; font-size: .875rem; line-height: 1.65; }
+  .links, .snapshot { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; }
+  .snapshot { margin-top: .7rem; }
+  .links { margin-top: .85rem; color: var(--accent); font-size: .875rem; }
+  .links a { min-height: 2rem; }
+  .reading { max-width: 49rem; margin: clamp(2rem, 5vw, 3.75rem) auto 0; }
+  .related { margin-top: 2.5rem; border-top: 1px solid var(--line); padding-top: 1.25rem; }
+  .related h2 { font-size: 1.25rem; font-weight: 650; margin-bottom: .6rem; }
+  .related a { display: inline-block; padding-block: .4rem; }
+  .related a span { color: var(--accent); }
+  .end { margin-top: 2rem; }
+  @media (min-width: 900px) {
+    .intro { grid-template-columns: 1.22fr 1fr; column-gap: clamp(2rem, 4vw, 3.5rem); }
+  }
+</style>

@@ -1,0 +1,75 @@
+---
+import { Image } from 'astro:assets';
+import type { Project } from '@/lib/content';
+import { projectCover } from '@/lib/project-cover';
+
+interface Props {
+  project: Project;
+  detail?: boolean;
+  eager?: boolean;
+}
+
+const { project, detail = false, eager = false } = Astro.props;
+const { name, coverAlt } = project.data;
+const cover = projectCover(project);
+const printedTitle = cover && project.data.coverIncludesTitle;
+const Heading = detail ? 'h1' : 'h2';
+---
+
+<div class:list={['poster', { printed: printedTitle }]} data-project={project.id} transition:name={`project-cover-${project.id}`}>
+  {cover && (
+    <Image src={cover} alt={detail ? coverAlt ?? '' : ''} widths={[400, 640, 960, 1280]}
+      sizes={detail ? '(min-width: 900px) 600px, 94vw' : '(min-width: 1200px) 600px, (min-width: 680px) 50vw, 94vw'}
+      loading={eager ? 'eager' : 'lazy'} decoding="async" />
+  )}
+  <Heading class={printedTitle ? 'sr-only' : 'poster-title'} aria-label={name}>
+    {name === 'mygo_chat' ? <>mygo<br />chat</> : name}
+  </Heading>
+</div>
+
+<style>
+  .poster {
+    position: relative;
+    isolation: isolate;
+    container-type: inline-size;
+    overflow: hidden;
+    aspect-ratio: 2 / 1;
+    background: #27374b;
+    color: #fff9e9;
+  }
+  .poster img {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .printed { background: #dce7ec; }
+  .printed img { object-fit: contain; }
+  .poster-title {
+    position: absolute;
+    top: 10%;
+    left: 5.5%;
+    width: 60%;
+    margin: 0;
+    font-family: var(--font-sans);
+    font-weight: 650;
+    font-size: 14cqw;
+    line-height: .92;
+    letter-spacing: -.065em;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+  [data-project='mygo-chat'] .poster-title,
+  [data-project='idiolect'] .poster-title { font-size: 12cqw; }
+  [data-project='puresky-blog'] .poster-title { width: 50%; }
+  [data-project='pioneer-wiki'] .poster-title,
+  [data-project='tsuzuri'] .poster-title {
+    font-family: Georgia, var(--font-serif);
+    font-weight: 500;
+    letter-spacing: -.055em;
+  }
+  [data-project='pioneer-wiki'] .poster-title { width: 54%; }
+  [data-project='tsuzuri'] .poster-title { font-style: italic; }
+</style>
