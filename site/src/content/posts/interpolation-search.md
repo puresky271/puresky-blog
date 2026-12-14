@@ -21,15 +21,17 @@ $$
 
 这个公式本质是在做一次线性插值。把下标看成横轴，把值看成纵轴，假设点 $(low, arr[low])$ 和 $(high, arr[high])$ 之间连成一条直线，那么 $target$ 在这条直线上对应的横坐标就是 $pos$。
 
-<figure class="figure">
-<svg viewBox="0 0 560 300" width="100%" fill="currentColor" role="img" aria-label="插值查找公式的几何意义。横轴是下标，从 0 到 7，纵轴是值，从 10 到 80。low 点在下标 0 值 10 处，high 点在下标 7 值 80 处，两点连成一条虚线直线。target 等于 50，从纵轴 50 处向右画水平虚线交到这条直线上，再竖直投影到横轴，落点正是下标 4。" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;max-width:560px;height:auto;margin:0 auto">
+<svg viewBox="0 0 560 322" width="100%" fill="currentColor" role="img" aria-label="插值查找公式的几何意义。横轴是下标，从 0 到 7，纵轴是值，从 10 到 80。low 点在下标 0 值 10 处，high 点在下标 7 值 80 处，两点连成一条虚线直线。target 等于 50，从纵轴 50 处向右画水平虚线交到这条直线上，再竖直投影到横轴，落点正是下标 4。" style="max-width:560px;height:auto;margin:1.4rem auto;display:block">
 <g font-family="var(--font-sans)">
-<text x="280" y="22" text-anchor="middle" font-size="14" font-weight="700" style="fill:var(--accent-strong)">公式的几何意义：把下标当横轴，把值当纵轴</text>
+<text x="280" y="24" text-anchor="middle" font-size="14" style="fill:currentColor">公式的几何意义：把下标当横轴，把值当纵轴</text>
+<line x1="0" y1="38" x2="560" y2="38" style="stroke:var(--line);stroke-width:1"/>
 <line x1="56" y1="60" x2="56" y2="240" stroke="var(--line-strong)" stroke-width="1.4"/>
 <line x1="56" y1="240" x2="500" y2="240" stroke="var(--line-strong)" stroke-width="1.4"/>
 <line x1="50" y1="60" x2="56" y2="60" stroke="var(--line-strong)" stroke-width="1.4"/>
+<line x1="50" y1="137" x2="56" y2="137" stroke="var(--line-strong)" stroke-width="1.4"/>
 <line x1="50" y1="240" x2="56" y2="240" stroke="var(--line-strong)" stroke-width="1.4"/>
 <text x="44" y="64" text-anchor="end" font-size="11" font-family="var(--font-mono)" style="fill:var(--fg-muted)">80</text>
+<text x="44" y="141" text-anchor="end" font-size="11" font-family="var(--font-mono)" style="fill:var(--success)">50</text>
 <text x="44" y="244" text-anchor="end" font-size="11" font-family="var(--font-mono)" style="fill:var(--fg-muted)">10</text>
 <line x1="56" y1="240" x2="56" y2="246" stroke="var(--line-strong)" stroke-width="1.4"/>
 <line x1="500" y1="240" x2="500" y2="246" stroke="var(--line-strong)" stroke-width="1.4"/>
@@ -38,17 +40,16 @@ $$
 <line x1="56" y1="240" x2="500" y2="60" stroke="var(--accent)" stroke-width="2" stroke-dasharray="5 4" stroke-linecap="round"/>
 <circle cx="56" cy="240" r="4" style="fill:var(--accent)"/>
 <circle cx="500" cy="60" r="4" style="fill:var(--accent)"/>
-<text x="66" y="236" text-anchor="start" font-size="10.5" font-family="var(--font-mono)" style="fill:var(--accent-strong)">arr[low] = 10</text>
-<text x="492" y="52" text-anchor="end" font-size="10.5" font-family="var(--font-mono)" style="fill:var(--accent-strong)">arr[high] = 80</text>
+<text x="66" y="236" text-anchor="start" font-size="11" font-family="var(--font-mono)" style="fill:var(--accent-strong)">arr[low] = 10</text>
+<text x="492" y="54" text-anchor="end" font-size="11" font-family="var(--font-mono)" style="fill:var(--accent-strong)">arr[high] = 80</text>
 <line x1="56" y1="137" x2="310" y2="137" stroke="var(--success)" stroke-width="1.8" stroke-dasharray="4 4" stroke-linecap="round"/>
 <line x1="310" y1="137" x2="310" y2="240" stroke="var(--success)" stroke-width="1.8" stroke-dasharray="4 4" stroke-linecap="round"/>
 <circle cx="310" cy="137" r="3.5" style="fill:var(--success)"/>
-<text x="44" y="133" text-anchor="end" font-size="11" font-family="var(--font-mono)" style="fill:var(--accent-strong)">target = 50</text>
-<text x="310" y="282" text-anchor="middle" font-size="12" font-family="var(--font-mono)" style="fill:var(--success)">pos = 4</text>
+<text x="66" y="129" text-anchor="start" font-size="11" font-family="var(--font-mono)" style="fill:var(--success)">target = 50</text>
+<text x="310" y="280" text-anchor="middle" font-size="12" font-family="var(--font-mono)" style="fill:var(--success)">pos = 4</text>
+<text x="280" y="308" text-anchor="middle" font-size="12" style="fill:var(--fg-muted)">把 target 沿虚线投到下标轴上，落点就是公式算出的 pos</text>
 </g>
 </svg>
-<figcaption style="max-width:560px;margin-left:auto;margin-right:auto">把 target 沿虚线投到下标轴上，落点就是公式算出的 pos。</figcaption>
-</figure>
 
 ### 公式是怎么来的
 
@@ -76,10 +77,10 @@ $$
 
 数据越均匀，$pos$ 离真正的答案越近，常常一步就能命中。拿数组 `[10, 20, 30, 40, 50, 60, 70, 80]` 找 `target = 50` 来说，代入公式一步就落在下标 4，正好命中：
 
-<figure class="figure">
-<svg viewBox="0 0 560 190" width="100%" fill="currentColor" role="img" aria-label="插值查找的数组图解，数组 10 20 30 40 50 60 70 80，下标 0 到 7，目标值 50。low 在下标 0，high 在下标 7。按公式 pos 等于 0 加 50 减 10 乘 7 除以 80 减 10，结果等于 4。下标 4 的值是 50，正好等于 target，一步命中。" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;max-width:560px;height:auto;margin:0 auto">
-<g font-family="var(--font-sans)">
-<text x="280" y="20" text-anchor="middle" font-size="14" font-weight="700" style="fill:var(--accent-strong)">按值估位置：一步命中</text>
+<svg viewBox="0 0 560 212" width="100%" fill="currentColor" role="img" aria-label="插值查找的数组图解，数组 10 20 30 40 50 60 70 80，下标 0 到 7，目标值 50。low 在下标 0，high 在下标 7。按公式 pos 等于 0 加 50 减 10 乘 7 除以 80 减 10，结果等于 4。下标 4 的值是 50，正好等于 target，一步命中。" style="max-width:560px;height:auto;margin:1.4rem auto;display:block">
+<text x="280" y="24" text-anchor="middle" font-size="14" style="fill:currentColor">按值估位置：数组 10 到 80 分布均匀，一步落在下标 4</text>
+<line x1="0" y1="40" x2="560" y2="40" style="stroke:var(--line);stroke-width:1"/>
+<g font-family="var(--font-sans)" transform="translate(0, 22)">
 <rect x="44" y="34" width="52" height="44" rx="9" style="fill:var(--surface-2);stroke:var(--line-strong)" stroke-width="1.2"/><text x="70" y="60" text-anchor="middle" font-size="16" font-weight="600" font-family="var(--font-mono)" style="fill:var(--fg)">10</text><text x="70" y="92" text-anchor="middle" font-size="10" font-family="var(--font-mono)" style="fill:var(--fg-subtle)">0</text>
 <rect x="104" y="34" width="52" height="44" rx="9" style="fill:var(--surface-2);stroke:var(--line-strong)" stroke-width="1.2"/><text x="130" y="60" text-anchor="middle" font-size="16" font-weight="600" font-family="var(--font-mono)" style="fill:var(--fg)">20</text><text x="130" y="92" text-anchor="middle" font-size="10" font-family="var(--font-mono)" style="fill:var(--fg-subtle)">1</text>
 <rect x="164" y="34" width="52" height="44" rx="9" style="fill:var(--surface-2);stroke:var(--line-strong)" stroke-width="1.2"/><text x="190" y="60" text-anchor="middle" font-size="16" font-weight="600" font-family="var(--font-mono)" style="fill:var(--fg)">30</text><text x="190" y="92" text-anchor="middle" font-size="10" font-family="var(--font-mono)" style="fill:var(--fg-subtle)">2</text>
@@ -99,18 +100,16 @@ $$
 <text x="280" y="172" text-anchor="middle" font-size="12.5" style="fill:var(--fg)">arr[4] = 50 == target，一步命中</text>
 </g>
 </svg>
-<figcaption style="max-width:560px;margin-left:auto;margin-right:auto">数组 10 到 80 分布均匀，按公式一次就落在下标 4。</figcaption>
-</figure>
 
 ## 逐步图解
 
 猜不中也是常态。拿同一个数组找 `target = 45`：第一轮按公式估出下标 3，一看那里是 40，比 45 小，于是把 `low` 推到 4。第二轮再估，算出下标 4，那里是 50，又比 45 大，于是把 `high` 收到 3。这时 `low` 已经越过 `high`，区间空了，说明 45 根本不在数组里。
 
-<figure class="figure">
-<svg viewBox="0 0 560 510" width="100%" fill="currentColor" role="img" aria-label="插值查找逐步图解，数组 10 20 30 40 50 60 70 80，下标 0 到 7，目标值 45。第一轮 low 等于 0，high 等于 7，按公式 pos 等于 0 加 45 减 10 乘 7 除以 80 减 10，等于 3，arr 3 等于 40 小于 45，low 推到 4。第二轮 low 等于 4，high 等于 7，pos 等于 4 加 45 减 50 乘 3 除以 80 减 50，等于 4，arr 4 等于 50 大于 45，high 收到 3。此时 low 大于 high，循环结束，返回负 1，未找到。" xmlns="http://www.w3.org/2000/svg" style="display:block;width:100%;max-width:560px;height:auto;margin:0 auto">
-<g font-family="var(--font-sans)">
-<text x="280" y="20" text-anchor="middle" font-size="14" font-weight="700" style="fill:var(--accent-strong)">猜不中怎么办：两轮之后仍未找到</text>
-<text x="50" y="82" text-anchor="end" font-size="14" style="fill:var(--accent-strong)">①</text>
+<svg viewBox="0 0 560 532" width="100%" fill="currentColor" role="img" aria-label="插值查找逐步图解，数组 10 20 30 40 50 60 70 80，下标 0 到 7，目标值 45。第一轮 low 等于 0，high 等于 7，按公式 pos 等于 0 加 45 减 10 乘 7 除以 80 减 10，等于 3，arr 3 等于 40 小于 45，low 推到 4。第二轮 low 等于 4，high 等于 7，pos 等于 4 加 45 减 50 乘 3 除以 80 减 50，等于 4，arr 4 等于 50 大于 45，high 收到 3。此时 low 大于 high，循环结束，返回负 1，未找到。" style="max-width:560px;height:auto;margin:1.4rem auto;display:block">
+<text x="280" y="24" text-anchor="middle" font-size="14" style="fill:currentColor">猜不中怎么办：两轮之后仍未找到</text>
+<line x1="0" y1="40" x2="560" y2="40" style="stroke:var(--line);stroke-width:1"/>
+<g font-family="var(--font-sans)" transform="translate(0, 12)">
+<text x="36" y="78" text-anchor="end" font-size="13" style="fill:var(--accent-strong)">①</text>
 <rect x="44" y="50" width="52" height="44" rx="9" style="fill:var(--surface-2);stroke:var(--line-strong)" stroke-width="1.2"/><text x="70" y="76" text-anchor="middle" font-size="16" font-weight="600" font-family="var(--font-mono)" style="fill:var(--fg)">10</text><text x="70" y="108" text-anchor="middle" font-size="10" font-family="var(--font-mono)" style="fill:var(--fg-subtle)">0</text>
 <rect x="104" y="50" width="52" height="44" rx="9" style="fill:var(--surface-2);stroke:var(--line-strong)" stroke-width="1.2"/><text x="130" y="76" text-anchor="middle" font-size="16" font-weight="600" font-family="var(--font-mono)" style="fill:var(--fg)">20</text><text x="130" y="108" text-anchor="middle" font-size="10" font-family="var(--font-mono)" style="fill:var(--fg-subtle)">1</text>
 <rect x="164" y="50" width="52" height="44" rx="9" style="fill:var(--surface-2);stroke:var(--line-strong)" stroke-width="1.2"/><text x="190" y="76" text-anchor="middle" font-size="16" font-weight="600" font-family="var(--font-mono)" style="fill:var(--fg)">30</text><text x="190" y="108" text-anchor="middle" font-size="10" font-family="var(--font-mono)" style="fill:var(--fg-subtle)">2</text>
@@ -127,8 +126,9 @@ $$
 <line x1="250" y1="118" x2="250" y2="126" stroke="var(--success)" stroke-width="2.5" stroke-linecap="round"/>
 <text x="250" y="148" text-anchor="middle" font-size="10" font-weight="600" font-family="var(--font-mono)" style="fill:var(--success)">pos = 3</text>
 <text x="280" y="166" text-anchor="middle" font-size="12.5" font-family="var(--font-mono)" style="fill:var(--fg)">low = 0，high = 7，pos = 0 + (45 - 10) × 7 / (80 - 10) = 3</text>
-<text x="280" y="184" text-anchor="middle" font-size="12.5" style="fill:var(--fg)">arr[3] = 40 < 45，low = pos + 1 = 4</text>
-<text x="50" y="252" text-anchor="end" font-size="14" style="fill:var(--accent-strong)">②</text>
+<text x="280" y="184" text-anchor="middle" font-size="12.5" style="fill:var(--fg)">arr[3] = 40 &lt; 45，low = pos + 1 = 4</text>
+<line x1="0" y1="202" x2="560" y2="202" style="stroke:var(--line);stroke-width:1"/>
+<text x="36" y="248" text-anchor="end" font-size="13" style="fill:var(--accent-strong)">②</text>
 <g opacity="0.3"><rect x="44" y="220" width="52" height="44" rx="9" style="fill:var(--surface-2);stroke:var(--line-strong)" stroke-width="1.2"/><text x="70" y="246" text-anchor="middle" font-size="16" font-weight="600" font-family="var(--font-mono)" style="fill:var(--fg)">10</text><text x="70" y="278" text-anchor="middle" font-size="10" font-family="var(--font-mono)" style="fill:var(--fg-subtle)">0</text></g>
 <g opacity="0.3"><rect x="104" y="220" width="52" height="44" rx="9" style="fill:var(--surface-2);stroke:var(--line-strong)" stroke-width="1.2"/><text x="130" y="246" text-anchor="middle" font-size="16" font-weight="600" font-family="var(--font-mono)" style="fill:var(--fg)">20</text><text x="130" y="278" text-anchor="middle" font-size="10" font-family="var(--font-mono)" style="fill:var(--fg-subtle)">1</text></g>
 <g opacity="0.3"><rect x="164" y="220" width="52" height="44" rx="9" style="fill:var(--surface-2);stroke:var(--line-strong)" stroke-width="1.2"/><text x="190" y="246" text-anchor="middle" font-size="16" font-weight="600" font-family="var(--font-mono)" style="fill:var(--fg)">30</text><text x="190" y="278" text-anchor="middle" font-size="10" font-family="var(--font-mono)" style="fill:var(--fg-subtle)">2</text></g>
@@ -145,8 +145,9 @@ $$
 <line x1="310" y1="288" x2="310" y2="296" stroke="var(--success)" stroke-width="2.5" stroke-linecap="round"/>
 <text x="310" y="318" text-anchor="middle" font-size="10" font-weight="600" font-family="var(--font-mono)" style="fill:var(--success)">pos = 4</text>
 <text x="280" y="336" text-anchor="middle" font-size="12.5" font-family="var(--font-mono)" style="fill:var(--fg)">low = 4，high = 7，pos = 4 + (45 - 50) × 3 / (80 - 50) = 4</text>
-<text x="280" y="354" text-anchor="middle" font-size="12.5" style="fill:var(--fg)">arr[4] = 50 > 45，high = pos - 1 = 3</text>
-<text x="50" y="414" text-anchor="end" font-size="14" style="fill:var(--success)">结果</text>
+<text x="280" y="354" text-anchor="middle" font-size="12.5" style="fill:var(--fg)">arr[4] = 50 &gt; 45，high = pos - 1 = 3</text>
+<line x1="0" y1="372" x2="560" y2="372" style="stroke:var(--line);stroke-width:1"/>
+<text x="36" y="418" text-anchor="end" font-size="13" style="fill:var(--success)">结果</text>
 <g opacity="0.3"><rect x="44" y="392" width="52" height="44" rx="9" style="fill:var(--surface-2);stroke:var(--line-strong)" stroke-width="1.2"/><text x="70" y="418" text-anchor="middle" font-size="16" font-weight="600" font-family="var(--font-mono)" style="fill:var(--fg)">10</text><text x="70" y="450" text-anchor="middle" font-size="10" font-family="var(--font-mono)" style="fill:var(--fg-subtle)">0</text></g>
 <g opacity="0.3"><rect x="104" y="392" width="52" height="44" rx="9" style="fill:var(--surface-2);stroke:var(--line-strong)" stroke-width="1.2"/><text x="130" y="418" text-anchor="middle" font-size="16" font-weight="600" font-family="var(--font-mono)" style="fill:var(--fg)">20</text><text x="130" y="450" text-anchor="middle" font-size="10" font-family="var(--font-mono)" style="fill:var(--fg-subtle)">1</text></g>
 <g opacity="0.3"><rect x="164" y="392" width="52" height="44" rx="9" style="fill:var(--surface-2);stroke:var(--line-strong)" stroke-width="1.2"/><text x="190" y="418" text-anchor="middle" font-size="16" font-weight="600" font-family="var(--font-mono)" style="fill:var(--fg)">30</text><text x="190" y="450" text-anchor="middle" font-size="10" font-family="var(--font-mono)" style="fill:var(--fg-subtle)">2</text></g>
@@ -155,11 +156,10 @@ $$
 <g opacity="0.3"><rect x="344" y="392" width="52" height="44" rx="9" style="fill:var(--surface-2);stroke:var(--line-strong)" stroke-width="1.2"/><text x="370" y="418" text-anchor="middle" font-size="16" font-weight="600" font-family="var(--font-mono)" style="fill:var(--fg)">60</text><text x="370" y="450" text-anchor="middle" font-size="10" font-family="var(--font-mono)" style="fill:var(--fg-subtle)">5</text></g>
 <g opacity="0.3"><rect x="404" y="392" width="52" height="44" rx="9" style="fill:var(--surface-2);stroke:var(--line-strong)" stroke-width="1.2"/><text x="430" y="418" text-anchor="middle" font-size="16" font-weight="600" font-family="var(--font-mono)" style="fill:var(--fg)">70</text><text x="430" y="450" text-anchor="middle" font-size="10" font-family="var(--font-mono)" style="fill:var(--fg-subtle)">6</text></g>
 <g opacity="0.3"><rect x="464" y="392" width="52" height="44" rx="9" style="fill:var(--surface-2);stroke:var(--line-strong)" stroke-width="1.2"/><text x="490" y="418" text-anchor="middle" font-size="16" font-weight="600" font-family="var(--font-mono)" style="fill:var(--fg)">80</text><text x="490" y="450" text-anchor="middle" font-size="10" font-family="var(--font-mono)" style="fill:var(--fg-subtle)">7</text></g>
-<text x="280" y="470" text-anchor="middle" font-size="12.5" style="fill:var(--fg)">low = 4 > high = 3，循环结束，返回 -1，未找到</text>
+<text x="280" y="470" text-anchor="middle" font-size="12.5" style="fill:var(--fg)">low = 4 &gt; high = 3，循环结束，返回 -1，未找到</text>
+<text x="280" y="498" text-anchor="middle" font-size="12" style="fill:var(--fg-muted)">猜不中就把区间往一边收，和二分查找一样，只是猜的位置不同</text>
 </g>
 </svg>
-<figcaption style="max-width:560px;margin-left:auto;margin-right:auto">猜不中就把区间往一边收，和二分查找一样，只是猜的位置不同。</figcaption>
-</figure>
 
 ## 复杂度
 

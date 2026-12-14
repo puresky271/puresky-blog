@@ -36,8 +36,7 @@ AVL 树已经把查找，插入和删除的最坏时间复杂度压到了 $O(\lo
 
 每个结点的分叉数（扇出，Fan-out）一旦从 2 暴涨到几百甚至上千，树就会被彻底压矮：同样是 1000 万条记录，2 叉平衡树需要约 24 层，而一棵扇出为 1000 的 B 树只需要 **3 层**（$1000^3 = 10^9$），查找一次最多读 3 个磁盘页，根页常驻内存缓冲池后甚至只需要 1 到 2 次磁盘 I/O。
 
-<div style="overflow-x:auto; margin:1.25rem 0;">
-<svg viewBox="0 0 880 340" width="100%" fill="currentColor" role="img" aria-label="二叉平衡树与多路 B 树在千万级数据量下的树高与磁盘读页次数对比：左边二叉树每结点仅 1 个键，2 路分叉，1000 万条记录需要约 24 层和最多 24 次磁盘 I/O；右边 B 树每结点对齐一个磁盘页装满数百个键，1000 路分叉，1000 万条记录仅需 3 层和最多 3 次磁盘 I/O" style="display:block; min-width:660px; max-width:880px; width:100%; height:auto; margin:0 auto;">
+<svg viewBox="0 0 880 340" width="100%" fill="currentColor" role="img" aria-label="二叉平衡树与多路 B 树在千万级数据量下的树高与磁盘读页次数对比：左边二叉树每结点仅 1 个键，2 路分叉，1000 万条记录需要约 24 层和最多 24 次磁盘 I/O，右边 B 树每结点对齐一个磁盘页装满数百个键，1000 路分叉，1000 万条记录仅需 3 层和最多 3 次磁盘 I/O" style="max-width:880px;height:auto;margin:1.4rem auto;display:block">
   <g font-family="var(--font-sans)">
     <text x="200" y="28" text-anchor="middle" font-size="14.5" font-weight="700" fill="var(--danger)">二叉平衡树（AVL / 红黑树）</text>
     <text x="200" y="48" text-anchor="middle" font-size="12" fill="var(--fg-muted)">每结点 1 个键，2 路分叉，高瘦结构</text>
@@ -109,7 +108,6 @@ AVL 树已经把查找，插入和删除的最坏时间复杂度压到了 $O(\lo
   <text x="640" y="294" text-anchor="middle" font-family="var(--font-sans)" font-size="12.5" font-weight="700" fill="var(--success)">n = 10⁷ 时树高仅需 3 层（1000³ = 10⁹）</text>
   <text x="640" y="314" text-anchor="middle" font-family="var(--font-sans)" font-size="12" fill="var(--fg-muted)">最多 3 次读页，根页缓存后只需 2 次磁盘 I/O</text>
 </svg>
-</div>
 
 > [!NOTE]
 > **B 树里的“B”到底代表什么？**
@@ -127,8 +125,7 @@ $$
 
 在经典 B 树中，**每一个关键字 $K_i$ 旁边都带着它自己的数据负载（整行记录，或者指向主表记录的行号 `rowid` / 物理地址指针）$D_i$**，不管这个关键字住在根结点，中间层还是叶子层。记住这个细节，它直接决定了后面 B 树的扇出大小，也是它与 B+ 树最核心的分水岭。
 
-<div style="overflow-x:auto; margin:1.25rem 0;">
-<svg viewBox="0 0 820 220" width="100%" fill="currentColor" role="img" aria-label="经典 B 树单个结点的内部布局示意图：交替排列子页指针 P0，关键字与数据对 (K1, D1)，子页指针 P1，(K2, D2)，子页指针 P2，一直到 (Kk, Dk) 与 Pk。下方标注每个子指针指向的子树关键字取值范围" style="display:block; min-width:640px; max-width:820px; width:100%; height:auto; margin:0 auto;">
+<svg viewBox="0 0 820 220" width="100%" fill="currentColor" role="img" aria-label="经典 B 树单个结点的内部布局示意图：交替排列子页指针 P0，关键字与数据对 (K1, D1)，子页指针 P1，(K2, D2)，子页指针 P2，一直到 (Kk, Dk) 与 Pk。下方标注每个子指针指向的子树关键字取值范围" style="max-width:820px;height:auto;margin:1.4rem auto;display:block">
   <text x="410" y="24" text-anchor="middle" font-family="var(--font-sans)" font-size="14" font-weight="700" fill="var(--accent-strong)">经典 B 树结点的内部布局（对应磁盘上的一个数据页 / 索引页）</text>
   <rect x="40" y="48" width="740" height="62" rx="10" fill="var(--surface)" stroke="var(--accent)" stroke-width="1.9"/>
   <g font-family="var(--font-mono)" text-anchor="middle">
@@ -174,7 +171,6 @@ $$
   </g>
   <text x="410" y="208" text-anchor="middle" font-family="var(--font-sans)" font-size="12" fill="var(--fg-muted)">叶结点的全部子指针 P₀ … Pₖ 均为空指针（NULL），其余结构与内部结点完全一致</text>
 </svg>
-</div>
 
 有了结点结构，就可以写出 Donald Knuth 在《计算机程序设计艺术》第 3 卷里确立的 **$m$ 阶 B 树（Order-$m$ B-tree）** 严格定义[^3]（约定 $m \ge 3$，因为 $m = 2$ 时每结点最多 1 个键，退化回普通二叉树）：
 
@@ -371,8 +367,7 @@ mode: insert
 4. **合并的终点：根结点塌缩（Root Collapse）**：
    如果下溢一路传导到根结点，且根结点原本只剩 1 个键，把这个唯一键拉下来合并两个孩子之后，根结点变成 **0 个键，仅剩 1 个合并后的孩子**。直接摘除空根，让唯一孩子成为新根。**此时整棵 B 树高度减 1，且所有叶结点依然齐平。** 这是 B 树变矮的唯一方式。
 
-<div style="overflow-x:auto; margin:1.25rem 0;">
-<svg viewBox="0 0 880 310" width="100%" fill="currentColor" role="img" aria-label="B 树删除下溢修复的两种核心机制对照图：左边展示向右兄弟借键旋转，父分隔键 20 下沉，右兄弟最小键 50 上提，同时右兄弟最左子树 T3 过继给左结点；右边展示兄弟不够借时的合并，拉下父分隔键 30 与左右兄弟拼成新结点，父结点少一个键并向上传导检查" style="display:block; min-width:680px; max-width:880px; width:100%; height:auto; margin:0 auto;">
+<svg viewBox="0 0 880 310" width="100%" fill="currentColor" role="img" aria-label="B 树删除下溢修复的两种核心机制对照图：左边展示向右兄弟借键旋转，父分隔键 20 下沉，右兄弟最小键 50 上提，同时右兄弟最左子树 T3 过继给左结点，右边展示兄弟不够借时的合并，拉下父分隔键 30 与左右兄弟拼成新结点，父结点少一个键并向上传导检查" style="max-width:880px;height:auto;margin:1.4rem auto;display:block">
   <g font-family="var(--font-sans)">
     <text x="215" y="26" text-anchor="middle" font-size="14" font-weight="700" fill="var(--accent-strong)">① 兄弟够借：父子旋转借键（含子树过继）</text>
     <text x="660" y="26" text-anchor="middle" font-size="14" font-weight="700" fill="var(--warning)">② 兄弟不够借：拉下父键三合一合并</text>
@@ -443,7 +438,6 @@ mode: insert
   <text x="660" y="268" text-anchor="middle" font-family="var(--font-sans)" font-size="11.5" font-weight="700" fill="var(--success)">合并结果总键数 ≤ m − 1，永不上溢</text>
   <text x="660" y="294" text-anchor="middle" font-family="var(--font-sans)" font-size="11.5" fill="var(--fg-muted)">父结点少 1 个键，需向上递归检查是否下溢或根塌缩</text>
 </svg>
-</div>
 
 下面这个交互演示准备了三个完整场景，分别是“借键旋转”，“内部删除与合并（含内部结点带子树指针借键）”，以及“级联合并与根塌缩（树高 3 降为 2）”，建议逐个切过去单步走一遍：
 
@@ -483,8 +477,7 @@ after VACUUM            -> page_count: 118   freelist_count: 0
 - **3-结点 `[A | B]`** $\longleftrightarrow$ 1 个**黑色**父结点带 1 个**红色**孩子（`B` 黑 `A` 红左倾，或者 `A` 黑 `B` 红右倾，两种拆法都合法）。
 - **4-结点 `[A | B | C]`** $\longleftrightarrow$ 中间键 `B` 做**黑色**父结点，左右 `A` 和 `C` 两个都做**红色**孩子。
 
-<div style="overflow-x:auto; margin:1.25rem 0;">
-<svg viewBox="0 0 860 280" width="100%" fill="currentColor" role="img" aria-label="2-3-4 树（4 阶 B 树）与红黑树子树的等价映射图：2-结点 [B] 对应单个黑结点 B；3-结点 [A, B] 对应黑父配一个红子（左倾或右倾皆可）；4-结点 [A, B, C] 对应中间黑父 B 配左右两个红子 A 和 C" style="display:block; min-width:660px; max-width:860px; width:100%; height:auto; margin:0 auto;">
+<svg viewBox="0 0 860 280" width="100%" fill="currentColor" role="img" aria-label="2-3-4 树（4 阶 B 树）与红黑树子树的等价映射图：2-结点 [B] 对应单个黑结点 B，3-结点 [A, B] 对应黑父配一个红子（左倾或右倾皆可），4-结点 [A, B, C] 对应中间黑父 B 配左右两个红子 A 和 C" style="max-width:860px;height:auto;margin:1.4rem auto;display:block">
   <text x="430" y="24" text-anchor="middle" font-family="var(--font-sans)" font-size="14.5" font-weight="700" fill="var(--accent-strong)">4 阶 B 树（2-3-4 树）结点与红黑树子树的严格等价映射</text>
   <line x1="220" y1="44" x2="220" y2="262" stroke="var(--line)" stroke-width="1"/>
   <line x1="560" y1="44" x2="560" y2="262" stroke="var(--line)" stroke-width="1"/>
@@ -531,7 +524,6 @@ after VACUUM            -> page_count: 118   freelist_count: 0
   <text x="760" y="210" dy="0.35em" text-anchor="middle" font-family="var(--font-mono)" font-size="13" font-weight="700" fill="var(--accent-fg)">C</text>
   <text x="710" y="244" text-anchor="middle" font-family="var(--font-sans)" font-size="11.5" fill="var(--fg-muted)">中间键做黑父，左右两键做红子</text>
 </svg>
-</div>
 
 拿这张映射图去对照红黑树那些看似神秘的规则，每一条瞬间都有了直白的几何解释：
 

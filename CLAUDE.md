@@ -119,6 +119,17 @@ prose.css 按这两个属性换字体字号；控件在 `components/post/Reading
   组件里不要写 `scrollbar-width: thin`，Chromium 见到它就会忽略全局的滚动条样式，变回原生外观。
 - 页脚：首页是幕布式的 `layout/CurtainFooter.astro`（`<Base footer="curtain">`，sticky 在 `.page-sheet` 后面），其他页面是普通的 `Footer.astro`。
 
+### 数据结构与算法内联 SVG 规范
+
+适用于数据结构（`subcategory: 'data-structures'`）与算法解题（`category: algorithms`）系列正文里的静态原理图，标准范例见 `site/src/content/posts/linked-stacks-and-queues.md` 与 `site/src/content/posts/post-20261215.md`，完整绘制模板与自检清单见项目 skill `.agents/skills/dsa-svg-standard/SKILL.md`：
+
+- **裸标签透明画布**：裸 `<svg>` 直接写入 Markdown 正文，不套 `<figure>` / `<figcaption>` / 滚动容器卡片壳，不画覆盖画布的外层背景 `<rect>`、外边框或点阵 `<pattern>` 底纹，也不要给 `<svg>` 写 `background` 样式，画布完全透明落在页面纸面上。
+- **尺寸与属性**：推荐 `viewBox="0 0 860 H"`（可按需微调宽度 640 到 880），统一携带 `width="100%"`、`role="img"`、`aria-label="..."`、`style="max-width:860px;height:auto;margin:1.4rem auto;display:block"`（`max-width` 与 `viewBox` 宽度一致）。
+- **标题与无卡分栏**：顶部居中标题（`font-size="14"`，`style="fill:currentColor"`）配一条贯穿全宽的 `1px` 细分隔线 `var(--line)`（通常 `y="46"`）。多步骤或多方案对比优先采用水平行布局，行间只用 `1px` `var(--line)` 细横线（双栏对照必要时用单条细竖线）分隔，不套大面积子卡片底框。
+- **纯 OKLCH 语义令牌**：严禁硬编码十六进制色值或 `rgb()`/`rgba()`。一律在 `style` 中使用 `global.css` 令牌（`currentColor`、`var(--fg-muted)`、`var(--line)`、`var(--line-strong)`、`var(--surface)`、`var(--surface-2)`、`var(--accent)`、`var(--accent-soft)`、`var(--accent-fg)`、`var(--success)`、`var(--warning)`、`var(--danger)`），淡色混色一律 `color-mix(in oklab, ...)`，确保亮暗双主题自动适配。
+- **统一视觉语法**：普通节点用圆圈 `fill:var(--accent-soft);stroke:var(--accent)`，强调/当前节点用实心 `fill:var(--accent)`（成功命中可用 `var(--success)`）配 `fill:var(--accent-fg)` 文字，哨兵/中性节点用 `fill:var(--surface-2);stroke:var(--line-strong)`，空槽/已删/跳过节点用虚线空心圆（`stroke-dasharray="4 3"`）。指针或状态标签用小圆角矩形芯片（`rx="7"`，`fill:var(--surface)`）配虚线箭头指向目标；数据结构的 `next`/`prev`/树边用实线箭头。代码与变量名统一 `ui-monospace,'Cascadia Mono','SFMono-Regular',Consolas,monospace`。每个 SVG 的 `<defs>` `<marker>` id 必须带全篇唯一前缀（如 `ps1-acc`、`st-cur`）防止同页碰撞。
+- **标点与可读性**：SVG 内的 `<text>` 与 `aria-label` 同样遵守文章正文标点规范，不用分号、顿号、直角引号和破折号，引号统一用中文双引号“”。XML 特殊字符（`<`、`>`、`&`）正常转义，确保文字不裁切、不与节点或箭头重叠。
+
 ### 天色（时间 + 天气）
 
 `lib/sky/ambient.ts` 把沈阳此刻的时段（按日出日落分破晓/白天/黄昏/夜晚）和天气（Open-Meteo，浏览器直连）写到 `<html data-phase data-weather>`，并广播 `ambient:change`。
