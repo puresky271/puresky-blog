@@ -63,10 +63,12 @@
 
     <div class="heat-tabs" role="tablist" aria-label="热力图来源切换">
       <button
+        id="heat-tab-github"
         type="button"
         role="tab"
         class="heat-tab"
         aria-selected={activeHeatmap === 'github'}
+        aria-controls="heat-panel-github"
         onclick={() => (activeHeatmap = 'github')}
       >
         <span>GitHub</span>
@@ -75,10 +77,12 @@
         {/if}
       </button>
       <button
+        id="heat-tab-leetcode"
         type="button"
         role="tab"
         class="heat-tab"
         aria-selected={activeHeatmap === 'leetcode'}
+        aria-controls="heat-panel-leetcode"
         onclick={() => (activeHeatmap = 'leetcode')}
       >
         <span>力扣</span>
@@ -89,8 +93,19 @@
     </div>
   </div>
 
+  <!--
+    两个面板都保持在模板里并用 hidden 切换，而不是用 {#if activeHeatmap === ...} 条件挂载：
+    Svelte 5 的 SSR 编译会剥掉 onclick，Rollup/Rolldown 会把默认未选中的分支当死代码裁掉，
+    连带丢弃 SubmissionGraph 的作用域样式，导致构建产物里切到力扣热力图时完全没样式。
+  -->
   <div class="card heat-stage">
-    {#if activeHeatmap === 'github'}
+    <div
+      id="heat-panel-github"
+      class="stage-panel"
+      role="tabpanel"
+      aria-labelledby="heat-tab-github"
+      hidden={activeHeatmap !== 'github'}
+    >
       <div class="stage-bar">
         <div class="min-w-0">
           <h3 class="stage-title">
@@ -157,7 +172,15 @@
           </ul>
         </div>
       {/if}
-    {:else}
+    </div>
+
+    <div
+      id="heat-panel-leetcode"
+      class="stage-panel"
+      role="tabpanel"
+      aria-labelledby="heat-tab-leetcode"
+      hidden={activeHeatmap !== 'leetcode'}
+    >
       <div class="stage-bar">
         <div class="min-w-0">
           <h3 class="stage-title">
@@ -191,7 +214,7 @@
           {/if}
         </div>
       {/if}
-    {/if}
+    </div>
   </div>
 
   {#if data}
@@ -332,6 +355,9 @@
   .heat-stage {
     min-width: 0;
     padding: 1.35rem 1.45rem;
+  }
+  .stage-panel[hidden] {
+    display: none;
   }
   .stage-bar {
     display: flex;

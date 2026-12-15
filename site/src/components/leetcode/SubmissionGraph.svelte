@@ -18,10 +18,14 @@
 
   const dayFormat = new Intl.DateTimeFormat('zh-CN', { month: 'long', day: 'numeric', weekday: 'short', timeZone: 'UTC' });
 
-  // 快照只记录有提交的日子，这里补齐成从今天往前 364 天、周日对齐的完整网格。
+  // 快照只记录有提交的日子，这里按快照同步日（或最晚记录日）往前补齐 364 天、周日对齐的完整网格，
+  // 避免构建期 SSR 与隔日客户端水合因 new Date() 跨天产生 DOM 差异。
   const cells = $derived.by(() => {
     const map = new Map(calendar.days.map((day) => [day.date, day]));
-    const end = new Date();
+    const latestDay = calendar.days.reduce((max, day) => (day.date > max ? day.date : max), '');
+    const anchor = calendar.fetchedAt ? calendar.fetchedAt.slice(0, 10) : '';
+    const endKey = anchor && latestDay ? (anchor > latestDay ? anchor : latestDay) : anchor || latestDay;
+    const end = endKey ? new Date(`${endKey}T00:00:00Z`) : new Date();
     end.setUTCHours(0, 0, 0, 0);
     const start = new Date(end);
     start.setUTCDate(start.getUTCDate() - 364);
@@ -68,7 +72,19 @@
   });
 
   onMount(() => {
-    if (scroller) scroller.scrollLeft = scroller.scrollWidth;
+    if (!scroller) return;
+    const scrollToEnd = () => {
+      if (!scroller || scroller.clientWidth === 0) return false;
+      scroller.scrollLeft = scroller.scrollWidth;
+      return true;
+    };
+    if (scrollToEnd() || typeof ResizeObserver === 'undefined') return;
+    // 面板初始处于 hidden 时挂载期 clientWidth 为 0，等首次切换可见后再滚到最近的一周。
+    const observer = new ResizeObserver(() => {
+      if (scrollToEnd()) observer.disconnect();
+    });
+    observer.observe(scroller);
+    return () => observer.disconnect();
   });
 
   function onOver(event: PointerEvent) {
