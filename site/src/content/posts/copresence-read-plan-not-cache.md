@@ -4,8 +4,10 @@ description: 通勤时段的共处判定全错：判定读了一个滞后整整�
 pubDate: 2026-07-18
 updatedDate: 2026-10-09
 category: technology
-subcategory: system-engineering
+subcategory: context-prompt
 tags: ['地理', '世界模拟', '时间', '缓存', '排障复盘']
+series: '环境感知笔记'
+seriesOrder: 3
 mayBeStale: true
 ---
 

@@ -4,6 +4,8 @@ description: '换上新线路之后，消耗明细里的缓存读取长期是 0�
 pubDate: 2026-10-30
 category: technology
 tags: ['提示词', '上下文工程', '缓存', '性能', '排障复盘']
+series: '上下文与提示词'
+seriesOrder: 3
 draft: true
 subcategory: 'context-prompt'
 ---

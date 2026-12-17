@@ -174,7 +174,7 @@ export const SOCIAL_LINKS: readonly { label: string; href: string; icon: string 
 
 /** 文章一级分类。id 进 URL，改了会断链，只增不改。 */
 export const CATEGORIES = [
-  { id: 'technology', label: '技术', blurb: 'AI 系统、软件工程和日常开发工具。' },
+  { id: 'technology', label: '技术', blurb: '在 AI 时代，我想重新学一次计算机' },
   { id: 'algorithms', label: '算法解题', blurb: '算法题的思路、证明、复杂度和实现。代码风格因人而异，题解代码以力扣官方题解为准。' },
   { id: 'papers', label: '论文解读', blurb: '论文的问题、方法、实验与局限，以及读完之后自己的判断。' },
   { id: 'curation', label: '精选收录', blurb: '收录值得一读的外部文章，附上自己的解析和判断。' },
@@ -185,17 +185,17 @@ export const CATEGORIES = [
 export type CategoryId = (typeof CATEGORIES)[number]['id'];
 export const CATEGORY_IDS = CATEGORIES.map((c) => c.id) as [CategoryId, ...CategoryId[]];
 
-/** 二级分类。category 与 categoryId 的组合在构建期校验。 */
+/** 二级分类。技术区按这里的路线顺序展示，已有 id 保留给旧链接和筛选参数。 */
 export const SUBCATEGORIES = [
-  { id: 'ai-llm', category: 'technology', label: 'AI 与大模型', blurb: '模型行为、角色系统和 AI 应用。' },
-  { id: 'before-learning-ai', category: 'technology', label: '在正式学AI之前', blurb: '进入深度学习与大模型之前必补的经典人工智能底座：搜索，博弈，群智能，逻辑，概率与决策规划。' },
-  { id: 'context-prompt', category: 'technology', label: '上下文与提示词', blurb: '提示词、上下文装配和检索。' },
-  { id: 'system-engineering', category: 'technology', label: '系统工程', blurb: '性能、并发、缓存、可观测性和可靠性。' },
-  { id: 'frontend-tools', category: 'technology', label: '前端与工具', blurb: '界面、浏览器、Git 和开发工具。' },
-  { id: 'data-structures', category: 'technology', label: '数据结构', blurb: '数据结构的概念、实现与应用。' },
-  { id: 'databases', category: 'technology', label: '数据库', blurb: '数据库系统的数据模型、存储、索引、查询与事务。' },
-  { id: 'programming-basics', category: 'technology', label: '编程基础', blurb: '语言与格式的基础概念：JSON、YAML、TOML、SVG、编码与序列化。' },
-  { id: 'relearn-python', category: 'technology', label: '你应该重新学python了', blurb: '跳出语法速成的表面功夫，从底层原理与工程实践重新理解 Python。' },
+  { id: 'programming-basics', category: 'technology', label: '编程基础', blurb: '从一个字符到一份配置文件，理解程序怎样表示、读写和交换数据。' },
+  { id: 'data-structures', category: 'technology', label: '数据结构', blurb: '从数组和链表读到树与图，再看查找和排序如何利用数据的组织方式。' },
+  { id: 'databases', category: 'technology', label: '数据库', blurb: '从关系模型出发，跟着一条 SQL 看数据库怎样存储、查询和更新数据。' },
+  { id: 'relearn-python', category: 'technology', label: '你应该重新学python了', blurb: '写一个聊天器，搭一套数据库应用，再用 Python 分析数据和加密文件。' },
+  { id: 'frontend-tools', category: 'technology', label: '前端与工具', blurb: '从前端界面到 Git 和 GitHub，记录开发时用到的工具与工作流。' },
+  { id: 'system-engineering', category: 'technology', label: '系统工程', blurb: '从部署一个服务开始，记录项目中的设计取舍、性能瓶颈与并发问题。' },
+  { id: 'before-learning-ai', category: 'technology', label: '在正式学AI之前', blurb: '从走迷宫到对弈和任务分配，学习怎样建模、搜索和做决策。' },
+  { id: 'ai-llm', category: 'technology', label: 'AI 与大模型', blurb: '从 PyTorch 入门，逐步理解神经网络的训练、推理和服务部署。' },
+  { id: 'context-prompt', category: 'technology', label: 'Agent 开发', blurb: '从角色对话出发，研究怎样组织上下文、检索记忆，让智能体感知周围的世界。' },
   { id: 'technology-unclassified', category: 'technology', label: '待归类', blurb: '暂时无法确定子类的技术文章。' },
   { id: 'arrays-strings', category: 'algorithms', label: '数组与字符串', blurb: '数组、字符串和双指针问题。' },
   { id: 'linked-lists-trees', category: 'algorithms', label: '链表与树', blurb: '链表、二叉树和递归结构。' },
@@ -461,28 +461,56 @@ export const TAG_NAMES = TAGS.map((t) => t.name) as [TagName, ...TagName[]];
  *
  * 文章 frontmatter 的 series 还是自由字符串（新建系列直接在文章里写名字），
  * 这里登记的名字会进编辑器的自动补全，防止「热题100 / 热题 100」这种漂移。
+ * 技术区先按 SUBCATEGORIES 的方向排列，同方向按下方顺序读，系列内的篇目按 seriesOrder 排列。
+ * 同一系列的文章用相同的 subcategory，满两篇自动上架。独立文章只填方向即可。
  */
 export const SERIES = [
-  { name: '记忆系统工程笔记', blurb: '长期记忆系统的设计、踩坑与迭代。' },
   { name: 'AI 时代手记', blurb: 'AI 时代里学习、工作和生活的一些记录。' },
   { name: '力扣热题 100', blurb: '力扣热题 100 的题解。' },
-  { name: '线性结构笔记', blurb: '链表、矩阵和队列这些线性结构的实现与应用。' },
-  { name: '树与二叉树笔记', blurb: '二叉树的存储、遍历和还原，以及线索二叉树与哈夫曼树。' },
-  { name: '平衡树与索引笔记', blurb: 'AVL 树、红黑树、B 树、B+ 树和树状数组。' },
-  { name: '图与集合笔记', blurb: '并查集这类维护元素之间连通与归属关系的结构。' },
-  { name: '字符串匹配笔记', blurb: 'KMP 这类在主串中查找模式串的算法。' },
-  { name: '哈希表笔记', blurb: '哈希函数的由来、冲突处理与哈希表的实现原理。' },
-  { name: '排序', blurb: '从比较排序的下界讲到非比较排序，以及标准库里的混合策略。' },
-  { name: 'GitHub Actions 笔记', blurb: 'GitHub Actions 的用法与自动化实践。' },
-  { name: '数据库基础', blurb: '跟着 CMU 15-445 从关系模型走到存储、索引、查询与事务。' },
-  { name: '编程知识扫盲', blurb: 'JSON、YAML、TOML、SVG 这类日常开发绕不开的基础格式与通用概念。' },
-  { name: 'python网络编程', blurb: '从 IP、网卡与端口出发，一步步拆解套接字、协议与 Python 网络通信。' },
-  { name: 'python数据库编程', blurb: '以 Python 内置 sqlite3 为主线，从关系模型与 SQL 起步，一路走到事务、多表外键与管理信息系统实战。' },
-  { name: 'python密码学编程', blurb: '从密码学简史与哈希函数起步，沿着 Python hashlib、对称与非对称加密走向现代安全工程实践。' },
-  { name: 'python数值分析', blurb: '贯通 NumPy 向量化底座、Pandas 表格分析与 Matplotlib 面向对象可视化，从底层心智模型走向完整数据实战。' },
   { name: '东大创造情报入试', blurb: '东京大学情報理工学系研究科 創造情報学専攻 入试真题的完整拆解与实现。' },
-  { name: '经典AI搜索算法', blurb: '从状态空间建模与 DFS/BFS 起步，贯通 A*，Minimax，MCTS 与 B5 最佳任务分配分支限界实战。' },
-  { name: '群智能算法', blurb: '从自然界自组织涌现机制出发，贯通离散图组合寻优的蚁群算法（ACO）与连续空间寻优的粒子群算法（PSO）。' },
+
+  // 编程基础
+  { name: '编程知识扫盲', blurb: '读懂 JSON、YAML 和 TOML，看看 SVG 怎样用文本描述图形。' },
+
+  // 数据结构
+  { name: '线性结构笔记', blurb: '从指针操作和链表归并入手，实现栈和队列，再用栈求表达式的值。' },
+  { name: '稀疏矩阵笔记', blurb: '从数组寻址和特殊矩阵压缩，到稀疏矩阵的转置与链式存储。' },
+  { name: '字符串匹配笔记', blurb: '从 KMP 入手，理解模式串失配时可以跳过哪些比较。' },
+  { name: '树与二叉树笔记', blurb: '从二叉树的存储、遍历和还原，读到森林转换、线索二叉树与哈夫曼树。' },
+  { name: '图与集合笔记', blurb: '从顶点和边出发，学习图的表示、遍历和连通性判断。' },
+  { name: '有序表查找笔记', blurb: '对照二分查找和插值查找，看每一步该怎样选择探测位置、缩小区间。' },
+  { name: '平衡树与索引笔记', blurb: '看平衡树如何控制高度，B 树如何减少读盘次数，树状数组如何维护区间和。' },
+  { name: '哈希表笔记', blurb: '从哈希函数出发，理解键如何映射到存储位置，以及冲突怎样处理。' },
+  { name: '排序', blurb: '从比较排序的下界讲到非比较排序，以及标准库里的混合策略。' },
+
+  // 数据库
+  { name: '数据库基础', blurb: '从 CMU 15-445 的关系模型入门，走进 SQLite 的存储页、索引和事务。' },
+
+  // 你应该重新学python了
+  { name: 'python网络编程', blurb: '从 IP、网卡与端口出发，用 UDP 和 TCP 写出可以多人聊天的程序。' },
+  { name: 'python数据库编程', blurb: '用 sqlite3 建表、查询和管理事务，给角色记忆管理系统接上图形界面。' },
+  { name: 'python数值分析', blurb: '用 NumPy 做数组运算，用 Pandas 清洗和汇总表格，再用 Matplotlib 画出结果。' },
+  { name: 'python密码学编程', blurb: '从文件摘要和消息认证到 AES 加密，最后做一个带图形界面的文件加密工具。' },
+
+  // 前端与工具
+  { name: 'Git 原理与实践', blurb: '理解工作树和变基如何处理文件与提交，再复盘一次变基事故。' },
+  { name: 'GitHub Actions 笔记', blurb: '从第一份 CI 工作流到访问令牌，最后用 Actions 自动更新个人主页。' },
+
+  // 系统工程
+  { name: '从零到一的全栈', blurb: '从安装 Nginx 和管理进程开始，部署静态站点，配置 HTTPS、反向代理和负载均衡。' },
+  { name: '性能与并发笔记', blurb: '同一份世界账本，先查一次对话为什么要等 55 秒，再查多个进程如何覆盖彼此的改动。' },
+
+  // 在正式学AI之前
+  { name: '经典AI搜索算法', blurb: '从迷宫里的 A* 到对抗博弈和任务分配，最后看看搜索在深度学习中的应用。' },
+  { name: '群智能算法', blurb: '从蚂蚁觅食出发，研究个体间的局部互动如何帮助群体寻找更好的解。' },
+
+  // AI 与大模型
+  { name: '从零手写GPT之PyTorch入门', blurb: '从安装 PyTorch 开始，为动手实现神经网络做准备。' },
+
+  // Agent 开发
+  { name: '上下文与提示词', blurb: '从角色的内心独白实验到提示词的版本对比，追踪每次改动怎样影响模型输出。' },
+  { name: '记忆系统工程笔记', blurb: '把对话整理成事实卡片，检查召回质量，再追踪一条消息能否传到另一个角色。' },
+  { name: '环境感知笔记', blurb: '从实地踏查一条电车线开始，推敲角色能看到什么，以及怎样判断两人是否相遇。' },
 ] as const;
 
 /** 中文平均阅读速度，字/分钟。 */

@@ -5,6 +5,8 @@ pubDate: 2026-09-28
 category: technology
 subcategory: system-engineering
 tags: ['世界模拟', '并发', '可观测性', '排障复盘']
+series: '性能与并发笔记'
+seriesOrder: 2
 ---
 
 我这个项目里有一份 `world_ledger.json`，五个角色每天几点在哪干什么，世界发生过什么，全在里面。它是唯一的真相。

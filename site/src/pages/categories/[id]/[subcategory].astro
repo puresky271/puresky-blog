@@ -11,7 +11,7 @@ import SeriesShelf from '@/components/category/SeriesShelf.astro';
 import Icon from '@/components/ui/Icon.astro';
 import { CATEGORIES, SUBCATEGORIES } from '@/config';
 import Base from '@/layouts/Base.astro';
-import { getSubcategories, getSubcategoryPosts, getSubcategorySeries, type Post } from '@/lib/content';
+import { buildCategoryIndex, getSubcategories, getSubcategoryPosts, type Post } from '@/lib/content';
 import { categoryPath, subcategoryPath } from '@/lib/format';
 
 export async function getStaticPaths() {
@@ -33,11 +33,9 @@ interface Props {
   posts: Post[];
 }
 
-const { category, subcategory, posts } = Astro.props;
-const [allSiblings, series] = await Promise.all([
-  getSubcategories(category.id),
-  getSubcategorySeries(subcategory.id),
-]);
+const { category, subcategory, posts: byDate } = Astro.props;
+const { posts, series } = buildCategoryIndex(byDate);
+const allSiblings = await getSubcategories(category.id);
 const siblings = allSiblings.filter((item) => item.count > 0 || item.id === subcategory.id);
 const shelfSeries = new Set(series.map((s) => s.name));
 const hasAside = siblings.length > 1 || posts.length > 1;
@@ -50,7 +48,7 @@ const hasAside = siblings.length > 1 || posts.length > 1;
       subcategory={subcategory}
       postCount={posts.length}
       seriesCount={series.length}
-      latestDate={posts[0]?.data.pubDate}
+      latestDate={byDate[0]?.data.pubDate}
       centered={!hasAside}
     >
       <SeriesShelf categoryId={category.id} series={series} showSubcategory={false} />
@@ -120,6 +118,24 @@ const hasAside = siblings.length > 1 || posts.length > 1;
       </div>
     </div>
   </div>
+  {
+    category.id === 'technology' && (
+      <script is:inline data-astro-rerun define:vars={{ indexPath: categoryPath(category.id) }}>
+        // 系列或文章换过方向时，旧书签仍能在技术总页命中同一个锚点。
+        (() => {
+          const hash = location.hash;
+          if (!/^#(?:series|post)-/.test(hash)) return;
+          let id;
+          try {
+            id = decodeURIComponent(hash.slice(1));
+          } catch {
+            return;
+          }
+          if (!document.getElementById(id)) location.replace(indexPath + hash);
+        })();
+      </script>
+    )
+  }
 </Base>
 
 <style>

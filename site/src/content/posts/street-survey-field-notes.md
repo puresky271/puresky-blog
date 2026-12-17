@@ -4,8 +4,10 @@ description: 给一条 6 站的电车线做环境感知，坐标和时刻表都�
 pubDate: 2026-07-12
 updatedDate: 2026-10-09
 category: technology
-subcategory: system-engineering
+subcategory: context-prompt
 tags: ['地理', '环境感知', '世界模拟', '踏查']
+series: '环境感知笔记'
+seriesOrder: 1
 ---
 
 给一条 6 站的电车线做环境感知，做完之后回头看，真正花时间的部分和预想的完全不同。坐标，站序和行车时间都好办，难的是决定每个 POI 写什么感知细节。

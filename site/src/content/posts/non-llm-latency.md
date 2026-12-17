@@ -5,6 +5,8 @@ pubDate: 2026-09-26
 category: technology
 subcategory: system-engineering
 tags: ['世界模拟', '性能', '缓存', '可观测性', '排障复盘']
+series: '性能与并发笔记'
+seriesOrder: 1
 ---
 
 有人跟我说“回复太慢了”。我去翻了当天的记录，一轮对话从她发消息到回复送达，实测：

@@ -5,7 +5,7 @@ pubDate: 2026-11-14
 category: technology
 tags: ['链表', '迭代', '学习']
 series: '线性结构笔记'
-seriesOrder: 5
+seriesOrder: 1
 subcategory: 'data-structures'
 leetcodeSlugs: ['reverse-linked-list', 'swap-nodes-in-pairs']
 ---

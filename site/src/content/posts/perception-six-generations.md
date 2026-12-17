@@ -3,8 +3,10 @@ title: 为了让角色不再瞎猜天气，我半年里重写了六代环境感�
 description: 从无窗房间里“看到阴天”的幻觉开始，环境感知半年重写了六代。每一代的死法，七种反复出现的失效模式，以及从“求模型别瞎说”到“没证据的话系统不许说”的收束。
 pubDate: 2026-10-03
 category: technology
-subcategory: ai-llm
+subcategory: context-prompt
 tags: ['环境感知', '地理', '世界模拟', '上下文工程', '方法论']
+series: '环境感知笔记'
+seriesOrder: 2
 ---
 
 2026 年 4 月 19 号，乐奈跟我说她看到今天阴天。问题是她那时在一个没有窗户的房间里。

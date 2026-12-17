@@ -4,10 +4,10 @@ description: 记忆系统的 canon 召回从 90% 掉到 80%，原因不在算法
 pubDate: 2026-07-22
 updatedDate: 2026-10-09
 category: technology
-subcategory: system-engineering
+subcategory: context-prompt
 tags: ['记忆系统', '检索', 'Python', '评测', '排障复盘']
 series: 记忆系统工程笔记
-seriesOrder: 1
+seriesOrder: 2
 ---
 
 记忆系统的召回打分有九个通道，其中 lexical 权重 0.30，是单个权重最高的一路。某次例行回归发现 canon 事实的召回率从 90% 掉到 80%，而那一周我没碰过检索代码。

@@ -11,7 +11,7 @@ import SeriesShelf from '@/components/category/SeriesShelf.astro';
 import PageHeader from '@/components/ui/PageHeader.astro';
 import { CATEGORIES, SUBCATEGORIES_BY_CATEGORY } from '@/config';
 import Base from '@/layouts/Base.astro';
-import { getCategorySeries, getCategoryTags, getPosts, type Post } from '@/lib/content';
+import { buildCategoryIndex, getCategoryTags, getPosts, type Post } from '@/lib/content';
 import { categoryPath, tagPath } from '@/lib/format';
 
 export async function getStaticPaths() {
@@ -37,10 +37,9 @@ interface Props {
   legacy?: { id: string; label: string; target: string };
 }
 
-const { category, posts = [], legacy } = Astro.props;
-const [series, tags] = category
-  ? await Promise.all([getCategorySeries(category.id), getCategoryTags(category.id, 10)])
-  : [[], []];
+const { category, posts: byDate = [], legacy } = Astro.props;
+const { posts, series } = buildCategoryIndex(byDate);
+const tags = category ? await getCategoryTags(category.id, 10) : [];
 
 const buckets: SubcategoryBucket[] = category
   ? SUBCATEGORIES_BY_CATEGORY[category.id]
@@ -75,7 +74,7 @@ const hasAside = buckets.length > 0 || tags.length > 0;
           postCount={posts.length}
           subcategoryCount={buckets.length}
           seriesCount={series.length}
-          latestDate={posts[0]?.data.pubDate}
+          latestDate={byDate[0]?.data.pubDate}
           centered={!hasAside}
         >
           <SeriesShelf categoryId={category!.id} series={series} />

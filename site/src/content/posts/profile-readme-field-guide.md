@@ -5,7 +5,7 @@ pubDate: 2026-10-17
 category: technology
 tags: ['github', '前端', '自动化', '方法论']
 series: 'GitHub Actions 笔记'
-seriesOrder: 2
+seriesOrder: 3
 subcategory: 'frontend-tools'
 ---
 

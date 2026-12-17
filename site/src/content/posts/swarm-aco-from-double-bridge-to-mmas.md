@@ -5,7 +5,7 @@ pubDate: 2026-12-04
 category: technology
 tags: ['群智能', '蚁群算法', '元启发式优化', '图', 'Python']
 series: '群智能算法'
-seriesOrder: 2
+seriesOrder: 1
 draft: true
 subcategory: 'before-learning-ai'
 ---

@@ -6,7 +6,7 @@ category: technology
 tags: ['多智能体', '记忆系统', '可观测性', '评测', '排障复盘']
 series: '记忆系统工程笔记'
 seriesOrder: 3
-subcategory: 'ai-llm'
+subcategory: 'context-prompt'
 ---
 
 我在 MyGO 这个项目里做了五个角色，她们在一个数字东京里面上学，排练，闲逛，彼此之间会传话——“灯说她想周末去咖啡店”“乐奈又把拨片落在 RiNG 了”。这条传话的链路叫 gossip。

@@ -4,7 +4,9 @@ description: '长系统提示下，让推理通道保持角色第一人称的内
 pubDate: 2026-09-16
 category: technology
 tags: ['人格一致性', '角色扮演', '推理模型', '提示词', '实验']
-subcategory: 'ai-llm'
+series: '上下文与提示词'
+seriesOrder: 1
+subcategory: 'context-prompt'
 ---
 
 先说结局：我花了 185 次生成，把爱音的沉浸式推理遵循率从 1/5 拉到 39/40。结果当天晚上就发现，那个让我最得意的开关会把 2.6% 的轮次变成空回复。同一个晚上，我把那两行提示词删掉了。

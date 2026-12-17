@@ -7,7 +7,7 @@ category: technology
 subcategory: context-prompt
 tags: ['记忆系统', '上下文工程', '提示词', 'LLM', '方法论']
 series: 记忆系统工程笔记
-seriesOrder: 2
+seriesOrder: 1
 ---
 
 一段长对话往模型里塞，最直觉的做法是把最近 N 轮原文放进上下文。这个做法的问题不是窗口不够大，是原文的信息密度太低。

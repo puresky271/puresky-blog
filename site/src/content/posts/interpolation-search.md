@@ -4,8 +4,8 @@ description: '二分查找每次都取区间中点，插值查找则按值离两
 pubDate: 2026-11-20
 category: technology
 tags: ['插值查找', '二分查找', '复杂度分析', '数学']
-series: '平衡树与索引笔记'
-seriesOrder: 7
+series: '有序表查找笔记'
+seriesOrder: 2
 subcategory: 'data-structures'
 ---
 

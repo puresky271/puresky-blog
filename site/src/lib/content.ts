@@ -173,12 +173,30 @@ export interface CategorySeries {
   latestDate: Date;
 }
 
-const SERIES_BLURBS = new Map<string, string>(SERIES.map((item) => [item.name, item.blurb]));
+const seriesCatalog = new Map<string, { blurb: string; order: number }>(
+  SERIES.map((item, order) => [item.name, { blurb: item.blurb, order }])
+);
+const techRoutes = SUBCATEGORIES_BY_CATEGORY.technology.map((route) => route.id);
+
+function compareChapters(a: Post, b: Post) {
+  const ao = a.data.seriesOrder ?? Number.POSITIVE_INFINITY;
+  const bo = b.data.seriesOrder ?? Number.POSITIVE_INFINITY;
+  if (ao !== bo) return ao - bo;
+  return a.data.pubDate.getTime() - b.data.pubDate.getTime();
+}
+
+function compareCourses(a: CategorySeries, b: CategorySeries) {
+  // 未登记的系列仍然跟着自己的方向，排在该方向已登记的系列之后。
+  const route = techRoutes.indexOf(a.subcategories[0]) - techRoutes.indexOf(b.subcategories[0]);
+  const ao = seriesCatalog.get(a.name)?.order ?? SERIES.length;
+  const bo = seriesCatalog.get(b.name)?.order ?? SERIES.length;
+  return route || ao - bo || a.name.localeCompare(b.name, 'zh-CN');
+}
 
 /**
  * 从一组文章里聚合出成规模的系列（至少 minCount 篇）。
  * 系列内按 seriesOrder 升序排列，没标序号时按发布时间升序（从头读到尾）；
- * 系列之间按篇数降序，同篇数按最近更新降序。
+ * 技术区按学习路线排列，其他分类按篇数降序，同篇数按最近更新降序。
  */
 export function buildSeriesGroups(posts: Post[], minCount = 2): CategorySeries[] {
   const buckets = new Map<string, Post[]>();
@@ -192,12 +210,7 @@ export function buildSeriesGroups(posts: Post[], minCount = 2): CategorySeries[]
   const result: CategorySeries[] = [];
   for (const [name, group] of buckets) {
     if (group.length < minCount) continue;
-    const ordered = [...group].sort((a, b) => {
-      const ao = a.data.seriesOrder ?? Number.POSITIVE_INFINITY;
-      const bo = b.data.seriesOrder ?? Number.POSITIVE_INFINITY;
-      if (ao !== bo) return ao - bo;
-      return a.data.pubDate.getTime() - b.data.pubDate.getTime();
-    });
+    const ordered = group.sort(compareChapters);
     const latestDate = ordered.reduce(
       (latest, post) => (post.data.pubDate.getTime() > latest.getTime() ? post.data.pubDate : latest),
       ordered[0].data.pubDate
@@ -206,27 +219,32 @@ export function buildSeriesGroups(posts: Post[], minCount = 2): CategorySeries[]
     result.push({
       name,
       anchor: seriesAnchor(name),
-      blurb: SERIES_BLURBS.get(name) ?? '',
+      blurb: seriesCatalog.get(name)?.blurb ?? '',
       posts: ordered,
       subcategories,
       latestDate,
     });
   }
+  if (posts[0]?.data.category === 'technology') return result.sort(compareCourses);
   return result.sort(
     (a, b) => b.posts.length - a.posts.length || b.latestDate.getTime() - a.latestDate.getTime()
   );
 }
 
-/** 某个一级分类下成规模的系列（默认至少 2 篇）。 */
-export async function getCategorySeries(id: CategoryId, minCount = 2): Promise<CategorySeries[]> {
-  const posts = (await getPosts()).filter((post) => post.data.category === id);
-  return buildSeriesGroups(posts, minCount);
-}
-
-/** 某个二级分类下成规模的系列（默认至少 2 篇）。 */
-export async function getSubcategorySeries(id: SubcategoryId, minCount = 2): Promise<CategorySeries[]> {
-  const posts = await getSubcategoryPosts(id);
-  return buildSeriesGroups(posts, minCount);
+/** 技术区的方向树和篇目沿用书架顺序，单篇系列也有自己的位置，独立文章按时间收在各方向末尾。 */
+export function buildCategoryIndex(posts: Post[]) {
+  if (posts[0]?.data.category !== 'technology') return { posts, series: buildSeriesGroups(posts) };
+  const courses = buildSeriesGroups(posts, 1);
+  for (const course of courses) {
+    // 隐藏草稿后依旧连续编号，与文章页目录一致。不修改内容集合里的原始序号。
+    course.posts = course.posts.map((post, i) =>
+      post.data.seriesOrder === i + 1 ? post : { ...post, data: { ...post.data, seriesOrder: i + 1 } }
+    );
+  }
+  return {
+    posts: [...courses.flatMap((course) => course.posts), ...posts.filter((post) => !post.data.series?.trim())],
+    series: courses.filter((course) => course.posts.length >= 2),
+  };
 }
 
 /** 总览页用的分类信息：文章数、有文章的子类、成规模的系列与最新两篇标题。 */
@@ -262,6 +280,11 @@ export async function getAdjacent(post: Post): Promise<{ newer?: Post; older?: P
 /** 同系列文章，按系列序号排。归档的文章已经移出系列导航，自己的页面上也不再显示。 */
 export async function getSeries(post: Post): Promise<Post[]> {
   if (!post.data.series || post.data.archived) return [];
+  if (post.data.category === 'technology') {
+    return (await getPosts())
+      .filter((p) => p.data.category === 'technology' && p.data.series?.trim() === post.data.series?.trim())
+      .sort(compareChapters);
+  }
   return (await getPosts())
     .filter((p) => p.data.series === post.data.series)
     .sort((a, b) => (a.data.seriesOrder ?? 0) - (b.data.seriesOrder ?? 0));
