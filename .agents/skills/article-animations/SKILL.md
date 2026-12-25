@@ -69,6 +69,24 @@ tokens: 3 4 2 * +
 :::
 ```
 
+`min-stack` 可选配置 `mode`（`sync`、`compressed`、`diff` 或 `inline`，默认 `sync`）和 `ops`（空格分隔的操作序列，支持 `push(x)`、整数、`pop`、`top`、`getMin`，最多 18 步），交互演示最小栈的同步辅助栈、压缩辅助栈、单栈差值编码与单栈内联备份四种实现，界面内支持直接切换模式并编辑操作序列重跑：
+
+```md
+:::animation min-stack
+mode: compressed
+ops: push(-2) push(0) push(-2) push(-3) getMin pop top getMin pop pop getMin
+:::
+```
+
+`path-sum` 可选配置 `mode`（`rec`、`bfs`、`dfs-iter`、`bfs-parent`、`backtrack` 或 `copy-257`，默认 `rec`）、`target`（-1000 到 1000 的整数，默认 `22`）和 `bug`（布尔值，仅 `backtrack` 模式生效，默认 `false`），联动演示力扣 112（自顶向下递归、BFS 队列、迭代 DFS 显式栈）、力扣 113（BFS 配合 `parent` 哈希表还原路径、DFS 引用共享 `&path` 回溯与漏写 `pop_back()` 污染演示）以及力扣 257（值拷贝独立副本免回溯对照），界面内可切换模式、修改 `targetSum` 或切换是否漏写 `pop_back()`：
+
+```md
+:::animation path-sum
+mode: backtrack
+target: 22
+:::
+```
+
 `lowerbit` 配置 `value` 为 1 到 255 的整数，用 8 位二进制演示 `x & -x` 取出最低位的 1，以及 `x - lowbit(x)` 清除这一位：
 
 ```md

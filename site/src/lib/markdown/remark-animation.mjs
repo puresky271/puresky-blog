@@ -30,6 +30,8 @@ const LABELS = {
   'thread-build': '线索二叉树的线索化',
   'thread-traverse': '遍历线索二叉树',
   'rpn-eval': '逆波兰表达式求值',
+  'min-stack': '最小栈与辅助栈的四种实现演示',
+  'path-sum': '路径总和：递归，BFS，迭代 DFS，回溯与值拷贝对照演示',
   'graph-dfs': '图的深度优先遍历：一条路走到黑',
   'graph-bfs': '图的广度优先遍历：一层一层向外扩散',
   'relation-anatomy': '解剖关系模型的一张表',
@@ -80,6 +82,8 @@ const EMPTY_CONFIG_OK = new Set([
   'tree-levelorder',
   'expression-tree',
   'rpn-eval',
+  'min-stack',
+  'path-sum',
   'graph-dfs',
   'graph-bfs',
   'relation-anatomy',
@@ -235,6 +239,47 @@ const VALIDATORS = {
           return `逆波兰求值演示的 tokens 里包含无法识别的元素 ${token}，只能是整数或 +、-、*、/。`;
         }
       }
+    }
+    return null;
+  },
+  'min-stack': (config) => {
+    const unknown = Object.keys(config).filter((key) => key !== 'mode' && key !== 'ops');
+    if (unknown.length > 0) return `最小栈演示不支持配置项：${unknown.join('，')}。`;
+    if (config.mode !== undefined && !['sync', 'compressed', 'diff', 'inline'].includes(String(config.mode))) {
+      return '最小栈演示的 mode 只能是 sync，compressed，diff 或 inline。';
+    }
+    if (config.ops !== undefined) {
+      if (typeof config.ops !== 'string') {
+        return '最小栈演示的 ops 需为空格分隔的操作序列，例如 push(-2) push(0) push(-3) getMin pop。';
+      }
+      const normalized = config.ops.replace(/[“”‘’"'`]/g, ' ').replace(/[,，;；]/g, ' ').trim();
+      if (!normalized) return '最小栈演示的 ops 不能为空。';
+      if (normalized.length > 180) return '最小栈演示的 ops 过长，最多 180 个字符。';
+      const tokens = normalized.split(/\s+/).filter(Boolean);
+      if (tokens.length > 18) return '最小栈演示的 ops 最多 18 步操作。';
+      for (const token of tokens) {
+        const lower = token.toLowerCase();
+        if (['pop', 'pop()', 'top', 'top()', 'min', 'getmin', 'getmin()'].includes(lower)) continue;
+        if (/^push\(\s*-?\d+\s*\)$/i.test(token) || /^-?\d+$/.test(token)) continue;
+        return `最小栈演示的 ops 里包含无法识别的操作 ${token}，支持 push(x)，pop，top，getMin 或整数。`;
+      }
+    }
+    return null;
+  },
+  'path-sum': (config) => {
+    const allowedModes = ['rec', 'bfs', 'dfs-iter', 'bfs-parent', 'backtrack', 'copy-257'];
+    const unknown = Object.keys(config).filter((key) => !['mode', 'target', 'bug'].includes(key));
+    if (unknown.length > 0) return `路径总和演示不支持配置项：${unknown.join('，')}。`;
+    if (config.mode !== undefined && !allowedModes.includes(String(config.mode))) {
+      return '路径总和演示的 mode 只能是 rec，bfs，dfs-iter，bfs-parent，backtrack 或 copy-257。';
+    }
+    if (config.target !== undefined) {
+      if (!Number.isInteger(config.target) || config.target < -1000 || config.target > 1000) {
+        return '路径总和演示的 target 只能是 -1000 到 1000 之间的整数。';
+      }
+    }
+    if (config.bug !== undefined && typeof config.bug !== 'boolean') {
+      return '路径总和演示的 bug 只能是 true 或 false。';
     }
     return null;
   },

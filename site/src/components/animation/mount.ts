@@ -20,6 +20,10 @@ const registry: Record<string, () => Promise<Component<AnimationProps>>> = {
   'thread-build': async () => (await import('./ThreadBuildDemo.svelte')).default,
   'thread-traverse': async () => (await import('./ThreadTraverseDemo.svelte')).default,
   'rpn-eval': async () => (await import('./RpnEvalDemo.svelte')).default,
+  // 最小栈（LC 155）：同步辅助栈、压缩辅助栈、单栈差值编码与单栈内联备份四种模式联动演示。
+  'min-stack': async () => (await import('./MinStackDemo.svelte')).default,
+  // 路径总和三题（LC 112 / 113 / 257）：递归，BFS，迭代 DFS，BFS 父指针还原，DFS 回溯（含漏写 pop_back 对照）与值拷贝演示。
+  'path-sum': async () => (await import('./PathSumDemo.svelte')).default,
   // 图论那篇的遍历原理演示：DFS 看调用栈与回溯，BFS 看队列与逐层扩散。
   'graph-dfs': async () => (await import('./GraphDfsDemo.svelte')).default,
   'graph-bfs': async () => (await import('./GraphBfsDemo.svelte')).default,
