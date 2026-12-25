@@ -160,10 +160,6 @@ export async function getCategoryTags(id: CategoryId, limit = 8): Promise<TagSta
     .map((t) => ({ ...t, count: counts.get(t.name)! }));
 }
 
-export async function getSubcategoryPosts(id: SubcategoryId): Promise<Post[]> {
-  return (await getPosts()).filter((post) => post.data.subcategory === id);
-}
-
 export interface CategorySeries {
   name: string;
   anchor: string;

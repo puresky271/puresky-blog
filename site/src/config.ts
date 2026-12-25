@@ -287,6 +287,8 @@ export const TAGS = [
   { name: 'Python', slug: 'python', group: 'tech', blurb: 'Python 生态与运行环境。' },
   { name: 'Go', slug: 'go', group: 'tech', blurb: 'Go 语言、工具链与运行时。' },
   { name: '前端', slug: 'frontend', group: 'tech', blurb: '界面、交互与浏览器。' },
+  { name: 'Qt', slug: 'qt', group: 'tech', blurb: '用 Qt 开发跨平台应用，理解窗口、控件和事件怎样协作。' },
+  { name: 'QML', slug: 'qml', group: 'tech', blurb: '从属性绑定和组件入手，用 QML 和 Qt Quick 编写交互界面。' },
   { name: '版本管理', slug: 'version-control', group: 'tech', blurb: '开发时的文件/环境等的版本管理' },
   { name: 'git', slug: 'git', group: 'tech', blurb: '关于git的各种知识' },
   { name: 'github', slug: 'github', group: 'tech', blurb: 'github的各种知识' },
@@ -462,7 +464,7 @@ export const TAG_NAMES = TAGS.map((t) => t.name) as [TagName, ...TagName[]];
  * 文章 frontmatter 的 series 还是自由字符串（新建系列直接在文章里写名字），
  * 这里登记的名字会进编辑器的自动补全，防止「热题100 / 热题 100」这种漂移。
  * 技术区先按 SUBCATEGORIES 的方向排列，同方向按下方顺序读，系列内的篇目按 seriesOrder 排列。
- * 同一系列的文章用相同的 subcategory，满两篇自动上架。独立文章只填方向即可。
+ * 系列满两篇自动上架。跨方向的系列共用篇目编号，独立文章只填方向即可。
  */
 export const SERIES = [
   { name: 'AI 时代手记', blurb: 'AI 时代里学习、工作和生活的一些记录。' },

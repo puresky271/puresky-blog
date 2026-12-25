@@ -1,0 +1,24 @@
+---
+import { postPath } from '@/lib/format';
+
+const article = postPath('post-20261217-6');
+const target = article + '#分组统计与时间序列';
+---
+
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <meta name="robots" content="noindex" />
+    <link rel="canonical" href={new URL(article, Astro.site)} />
+    <title>分组统计与时间序列已并入 Python 数值分析（其三）</title>
+    <script is:inline define:vars={{ article, target }}>
+      window.location.replace(location.hash ? article + location.hash : target);
+    </script>
+    <meta http-equiv="refresh" content={`0; url=${target}`} />
+  </head>
+  <body>
+    <a href={target}>前往 Python 数值分析（其三）的分组统计与时间序列部分</a>
+  </body>
+</html>

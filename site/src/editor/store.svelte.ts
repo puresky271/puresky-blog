@@ -357,7 +357,11 @@ class EditorStore {
     this.#openRequest++;
     const date = today();
     let slug = `post-${date.replace(/-/g, '')}`;
-    for (let i = 2; this.posts.some((p) => p.slug === slug); i += 1) slug = `post-${date.replace(/-/g, '')}-${i}`;
+    // 合并后的历史链接仍有静态跳转页，不能分配给同日的新文章。
+    const reserved = import.meta.glob('../pages/posts/post-*.astro', { query: '?raw' });
+    for (let i = 2; `../pages/posts/${slug}.astro` in reserved || this.posts.some((p) => p.slug === slug); i += 1) {
+      slug = `post-${date.replace(/-/g, '')}-${i}`;
+    }
     const category = this.vocab.categories.some((c) => c.id === 'essays') ? 'essays' : (this.vocab.categories[0]?.id ?? '');
     const subcategory = this.vocab.subcategories.find((c) => c.category === category)?.id ?? '';
     this.setDoc({ slug, previousSlug: null, openedAs: null, isNew: true, frontmatter: { title: '', description: '', pubDate: date, category, subcategory, tags: [], draft: true }, body: '', mtime: null });
