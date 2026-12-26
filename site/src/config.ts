@@ -515,6 +515,9 @@ export const SERIES = [
   { name: '环境感知笔记', blurb: '从实地踏查一条电车线开始，推敲角色能看到什么，以及怎样判断两人是否相遇。' },
 ] as const;
 
+/** 文章摘要长度，构建校验、编辑器提示和保存检查共用。 */
+export const POST_DESCRIPTION_LENGTH = { min: 10, max: 300 } as const;
+
 /** 中文平均阅读速度，字/分钟。 */
 export const CJK_CHARS_PER_MINUTE = 380;
 /** 西文平均阅读速度，词/分钟。 */

@@ -58,12 +58,20 @@ npm run db:local --prefix worker
 npm run dev:worker:offline
 ```
 
-停掉站点开发服务后，再运行检查与构建。
+在仓库根目录运行回归测试，覆盖文章统计、草稿链接、公式渲染、模型目录、发布回执和 Worker 的浏览与点赞计数。Worker 测试使用临时 D1。
+
+```sh
+npm test
+```
+
+开发服务与构建共用依赖缓存。先停掉站点开发服务，再运行检查与构建。
 
 ```sh
 npm run check
 npm run build
 ```
+
+大部分文章配图和本机插画不随 Git 同步。新克隆的仓库可以构建，缺失的正文图片会跳过，插画会用默认版本。迁移写作环境时请单独备份 `site/src/content/posts/images/` 和 `site/src/assets/local/`。
 
 ### 本地编辑器与发布
 

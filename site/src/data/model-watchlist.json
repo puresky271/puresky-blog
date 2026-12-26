@@ -1,0 +1,13 @@
+[
+  "moonshotai/kimi-k3.2-flash",
+  "anthropic/claude-opus-5.6",
+  "anthropic/claude-sonnet-5.6",
+  "meta/muse-glimmer-1.5",
+  "google/gemini-helium",
+  "mistralai/mistral-5-flash",
+  "deepseek/deepseek-v4.1-flash-1214",
+  "openai/gpt-6.3-astra",
+  "minimax/minimax-m4",
+  "z-ai/glm-5.4",
+  "stepfun/step-5"
+]

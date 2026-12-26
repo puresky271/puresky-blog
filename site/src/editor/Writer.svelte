@@ -13,7 +13,9 @@
 
   import { mountAnimations } from '@/components/animation/mount';
   import Icon from '@/components/ui/Icon.svelte';
+  import { POST_DESCRIPTION_LENGTH } from '@/config';
   import { setupCodeCollapse } from '@/lib/code-collapse';
+  import { readingStats } from '@/lib/format';
   import { setupPhotoStrip } from '@/lib/photo-strip';
   import { setupTerminals } from '@/lib/terminal';
   import {
@@ -35,7 +37,7 @@
   import { api } from './client';
   import CodeEditor from './CodeEditor.svelte';
   import PostReceipt from './PostReceipt.svelte';
-  import { countText, ed, relative, type View } from './store.svelte';
+  import { ed, relative, type View } from './store.svelte';
   import Toolbar from './Toolbar.svelte';
 
   const VIEWS: [View, string, typeof iEye][] = [
@@ -57,7 +59,7 @@
     return () => (ed.cm = null);
   });
 
-  const counts = $derived(countText(ed.doc?.body ?? ''));
+  const counts = $derived(readingStats(ed.doc?.body ?? '', 'editor'));
   const focusMode = $derived(!ed.sidebar && !ed.inspector);
 
   const publish = $derived.by(() => {
@@ -388,7 +390,11 @@
       <section class="pane write" hidden={ed.view === 'preview'}>
         <div class="head-fields">
           <textarea bind:this={titleEl} id="f-title" class="title-input" rows="1" placeholder="标题" bind:value={doc.frontmatter.title}></textarea>
-          <textarea id="f-desc" class="desc-input" rows="2" placeholder="一句话摘要：讲清楚问题和结论（10 到 200 字）" bind:value={doc.frontmatter.description}></textarea>
+          <textarea
+            id="f-desc" class="desc-input" rows="2"
+            placeholder={`一句话摘要：讲清楚问题和结论（${POST_DESCRIPTION_LENGTH.min} 到 ${POST_DESCRIPTION_LENGTH.max} 字）`}
+            bind:value={doc.frontmatter.description}
+          ></textarea>
         </div>
         <div class="cm-host">
           <CodeEditor

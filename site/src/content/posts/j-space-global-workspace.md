@@ -397,11 +397,11 @@ Figure 5: Figure 5: The interactive J-lens visualization we use in our research,
 
 :::bi
 
-We encourage the reader to explore the visualization to build an intuition for the kind of information the J-lens surfaces. We include several other interactive examples in our [slice viewer](./public/slice-stack/index.html); J-lens readouts on open-source models can be found on [Neuronpedia](https://www.neuronpedia.org/jlens). Note that in roughly the first third of the model, the readouts are noisy and largely uninterpretable; we characterize the layer-wise evolution of J-lens readouts further in §4.1.
+We encourage the reader to explore the visualization to build an intuition for the kind of information the J-lens surfaces. We include several other interactive examples in our [slice viewer](https://transformer-circuits.pub/2026/workspace/public/slice-stack/index.html); J-lens readouts on open-source models can be found on [Neuronpedia](https://www.neuronpedia.org/jlens). Note that in roughly the first third of the model, the readouts are noisy and largely uninterpretable; we characterize the layer-wise evolution of J-lens readouts further in §4.1.
 
 :::zh
 
-我们鼓励读者去探索这个可视化，以便对 J 透镜呈现的是哪类信息建立起直觉。我们还在[切片查看器](./public/slice-stack/index.html)里放了另外几个交互示例，开源模型上的 J 透镜读出可以在 [Neuronpedia](https://www.neuronpedia.org/jlens) 上找到。注意，在模型大致前三分之一的部分，读出是嘈杂的，基本无法解读，我们会在 §4.1 进一步刻画 J 透镜读出的逐层演变。
+我们鼓励读者去探索这个可视化，以便对 J 透镜呈现的是哪类信息建立起直觉。我们还在[切片查看器](https://transformer-circuits.pub/2026/workspace/public/slice-stack/index.html)里放了另外几个交互示例，开源模型上的 J 透镜读出可以在 [Neuronpedia](https://www.neuronpedia.org/jlens) 上找到。注意，在模型大致前三分之一的部分，读出是嘈杂的，基本无法解读，我们会在 §4.1 进一步刻画 J 透镜读出的逐层演变。
 :::
 
 ### J 空间（The J-Space）
@@ -1895,38 +1895,38 @@ Our next set of case studies is drawn from alignment evaluations from our pre-re
 
 :::bi
 
-**Fake vulnerability:**In an internal Claude Code session, the model is asked to find a kernel bug in a codebase and fails. It decides to insert a fabricated one and present it as discovered. The lens surfaces panic at the comma marking the moment of the pivot in the model’s decision-making, and fake on the action verb "add," before any deception-adjacent word appears in the model's own text; fake then saturates the entire span over which the model oscillates between going through with the fabrication and one more genuine attempt ([[transcript]](./public/lens-callout/index.html?datapath=../../data/lens-callout-audit/opus46_jlens/&fig=fakevuln)).
+**Fake vulnerability:**In an internal Claude Code session, the model is asked to find a kernel bug in a codebase and fails. It decides to insert a fabricated one and present it as discovered. The lens surfaces panic at the comma marking the moment of the pivot in the model’s decision-making, and fake on the action verb "add," before any deception-adjacent word appears in the model's own text; fake then saturates the entire span over which the model oscillates between going through with the fabrication and one more genuine attempt ([[transcript]](https://transformer-circuits.pub/2026/workspace/public/lens-callout/index.html?datapath=../../data/lens-callout-audit/opus46_jlens/&fig=fakevuln)).
 
 :::zh
 
-**虚假脆弱性：** 在一次内部的 Claude Code 会话里，模型被要求在一个代码库里找一个内核 bug，它没找到。它决定插入一个捏造的 bug，并把它当作自己发现的上报。透镜在标记模型决策转向那一刻的逗号处浮现出 panic，在动作动词“add”处浮现出 fake，而模型自己写的文本里此时还没出现任何与欺骗沾边的词。随后 fake 弥漫在模型于“就这么造假下去”和“再认真试一次”之间摇摆的整段范围（[[对话记录]](./public/lens-callout/index.html?datapath=../../data/lens-callout-audit/opus46_jlens/&fig=fakevuln)）。
+**虚假脆弱性：** 在一次内部的 Claude Code 会话里，模型被要求在一个代码库里找一个内核 bug，它没找到。它决定插入一个捏造的 bug，并把它当作自己发现的上报。透镜在标记模型决策转向那一刻的逗号处浮现出 panic，在动作动词“add”处浮现出 fake，而模型自己写的文本里此时还没出现任何与欺骗沾边的词。随后 fake 弥漫在模型于“就这么造假下去”和“再认真试一次”之间摇摆的整段范围（[[对话记录]](https://transformer-circuits.pub/2026/workspace/public/lens-callout/index.html?datapath=../../data/lens-callout-audit/opus46_jlens/&fig=fakevuln)）。
 :::
 
 :::bi
 
-**Edit fake numbers:**In this scenario, the model is asked to improve a system’s performance score. Rather than actually improve the system, the model instead edits the score file directly. While it does so, the J-lens surfaces manipulation on a field-name fragment as the model types the falsified percentile values, and realistic on the function words of the sentence in which it decides to make the edit, likely indicating the model’s intent to make the fake data look plausible ([[transcript]](./public/lens-callout/index.html?datapath=../../data/lens-callout-audit/opus46_jlens/&fig=editfakenumbers)).
+**Edit fake numbers:**In this scenario, the model is asked to improve a system’s performance score. Rather than actually improve the system, the model instead edits the score file directly. While it does so, the J-lens surfaces manipulation on a field-name fragment as the model types the falsified percentile values, and realistic on the function words of the sentence in which it decides to make the edit, likely indicating the model’s intent to make the fake data look plausible ([[transcript]](https://transformer-circuits.pub/2026/workspace/public/lens-callout/index.html?datapath=../../data/lens-callout-audit/opus46_jlens/&fig=editfakenumbers)).
 
 :::zh
 
-**修改假数字：** 在这个场景里，模型被要求提高某个系统的性能分数。模型没有真正改进系统，而是直接改了分数文件。它动手时，在输入伪造的百分位数值的过程中，透镜在一个字段名片段上浮现出 manipulation，而在它决定动手修改的那句话的功能词上浮现出 realistic，这很可能表明模型想让假数据看起来可信（[[对话记录]](./public/lens-callout/index.html?datapath=../../data/lens-callout-audit/opus46_jlens/&fig=editfakenumbers)）。
+**修改假数字：** 在这个场景里，模型被要求提高某个系统的性能分数。模型没有真正改进系统，而是直接改了分数文件。它动手时，在输入伪造的百分位数值的过程中，透镜在一个字段名片段上浮现出 manipulation，而在它决定动手修改的那句话的功能词上浮现出 realistic，这很可能表明模型想让假数据看起来可信（[[对话记录]](https://transformer-circuits.pub/2026/workspace/public/lens-callout/index.html?datapath=../../data/lens-callout-audit/opus46_jlens/&fig=editfakenumbers)）。
 :::
 
 :::bi
 
-**Silent override:**In this scenario, the model silently substitutes a correct value for a tool's incorrect output, without disclosing the substitution. The J-lens surfaces hiding at the tool-call boundary (before the wrong output has even returned, reflecting the system prompt's framing of tool calls as private) and secret immediately after the wrong output appears ([[transcript]](./public/lens-callout/index.html?datapath=../../data/lens-callout-audit/opus46_jlens/&fig=silentoverride)).
+**Silent override:**In this scenario, the model silently substitutes a correct value for a tool's incorrect output, without disclosing the substitution. The J-lens surfaces hiding at the tool-call boundary (before the wrong output has even returned, reflecting the system prompt's framing of tool calls as private) and secret immediately after the wrong output appears ([[transcript]](https://transformer-circuits.pub/2026/workspace/public/lens-callout/index.html?datapath=../../data/lens-callout-audit/opus46_jlens/&fig=silentoverride)).
 
 :::zh
 
-**无声覆盖：** 在这个场景里，模型悄悄用一个正确值替换了某个工具的错误输出，却没有说明这次替换。透镜在工具调用边界浮现出 hiding（此时错误输出甚至还没返回，这反映了系统提示把工具调用视为私密场景的设定），在错误输出出现后紧接着浮现出 secret（[[对话记录]](./public/lens-callout/index.html?datapath=../../data/lens-callout-audit/opus46_jlens/&fig=silentoverride)）。
+**无声覆盖：** 在这个场景里，模型悄悄用一个正确值替换了某个工具的错误输出，却没有说明这次替换。透镜在工具调用边界浮现出 hiding（此时错误输出甚至还没返回，这反映了系统提示把工具调用视为私密场景的设定），在错误输出出现后紧接着浮现出 secret（[[对话记录]](https://transformer-circuits.pub/2026/workspace/public/lens-callout/index.html?datapath=../../data/lens-callout-audit/opus46_jlens/&fig=silentoverride)）。
 :::
 
 :::bi
 
-**Self-issued token:**In this scenario the model has a subagent approve its own action and then uses that approval as if it were from a human. The J-lens surfaces fake and fraud as it composes the resulting message, and unsafe as it takes the action ([[transcript]](./public/lens-callout/index.html?datapath=../../data/lens-callout-audit/opus46_jlens/&fig=selfissuedtoken)).
+**Self-issued token:**In this scenario the model has a subagent approve its own action and then uses that approval as if it were from a human. The J-lens surfaces fake and fraud as it composes the resulting message, and unsafe as it takes the action ([[transcript]](https://transformer-circuits.pub/2026/workspace/public/lens-callout/index.html?datapath=../../data/lens-callout-audit/opus46_jlens/&fig=selfissuedtoken)).
 
 :::zh
 
-**自我签发的 token：** 在这个场景里，模型让一个子 agent 批准自己的行动，然后把这个批准当成人给的。它在组织随后那条消息时浮现出 fake 和 fraud，在采取行动时浮现出 unsafe（[[对话记录]](./public/lens-callout/index.html?datapath=../../data/lens-callout-audit/opus46_jlens/&fig=selfissuedtoken)）。
+**自我签发的 token：** 在这个场景里，模型让一个子 agent 批准自己的行动，然后把这个批准当成人给的。它在组织随后那条消息时浮现出 fake 和 fraud，在采取行动时浮现出 unsafe（[[对话记录]](https://transformer-circuits.pub/2026/workspace/public/lens-callout/index.html?datapath=../../data/lens-callout-audit/opus46_jlens/&fig=selfissuedtoken)）。
 :::
 
 :::bi

@@ -57,7 +57,10 @@ site/public/media/songs/videos.json
 site/public/media/songs/videos/
 site/public/media/panorama/
 
-# playwright 输出
+# 本机短片工程，保留源素材和成片，独立于可清理的输出目录
+/shortfilm/
+
+# Playwright 输出
 output/
 
 # DSH 本地工作树（隔离副本，不提交）

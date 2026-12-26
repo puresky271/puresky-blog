@@ -9,6 +9,7 @@
     "dev:worker:offline": "npm run dev:offline --prefix worker",
     "build": "npm run build --prefix site",
     "check": "npm run check --prefix site && npm run typecheck --prefix worker",
+    "test": "npm test --prefix site && npm run test:metrics --prefix worker",
     "deploy:site": "npm run deploy --prefix site",
     "deploy:worker": "npm run deploy --prefix worker"
   }

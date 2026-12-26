@@ -9,7 +9,8 @@ import type { ImageMetadata } from 'astro';
 import { getCollection, type CollectionEntry } from 'astro:content';
 
 import { CATEGORIES, SERIES, SUBCATEGORIES, SUBCATEGORIES_BY_CATEGORY, TAG_GROUPS, TAGS, type CategoryId, type SubcategoryId } from '@/config';
-import { formatDateISO, readingMinutes, seriesAnchor, wordCount } from '@/lib/format';
+import { formatDateISO, readingStats, seriesAnchor } from '@/lib/format';
+import { unwrapDraftLinks } from './markdown/draft-links.mjs';
 
 export type Post = CollectionEntry<'posts'>;
 export type Illustration = CollectionEntry<'illustrations'>;
@@ -28,12 +29,20 @@ let allCache: Promise<Post[]> | null = null;
 
 /**
  * 全部文章，包括归档的，按发布日期倒序。开发模式下包含草稿。
- * 只给文章页生成路由用：归档的文章不进任何列表，但原链接要继续有效。
+ * 归档的文章不进列表，原链接仍然有效。链接到草稿的文字在正式站只显示原文。
  */
 export function getAllPosts(): Promise<Post[]> {
-  allCache ??= getCollection('posts', (p) => showDrafts || !p.data.draft).then((posts) =>
-    posts.sort((a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime())
-  );
+  allCache ??= getCollection('posts').then((posts) => {
+    const drafts = new Set(posts.filter((p) => p.data.draft).map((p) => p.id));
+    return posts
+      .filter((post) => showDrafts || !post.data.draft)
+      .map((post) => {
+        if (showDrafts || !drafts.size || !post.rendered) return post;
+        const html = unwrapDraftLinks(post.rendered.html, drafts);
+        return html === post.rendered.html ? post : { ...post, rendered: { ...post.rendered, html } };
+      })
+      .sort((a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime());
+  });
   return allCache;
 }
 
@@ -46,12 +55,24 @@ export async function getPost(id: string): Promise<Post | undefined> {
   return (await getAllPosts()).find((p) => p.id === id);
 }
 
+// 同一篇文章会出现在多个索引里。正文没变时，字数和时长只需要一起算一次。
+const statsCache = new WeakMap<Post, { body: string; words: number; minutes: number }>();
+
+function postStats(post: Post) {
+  const body = post.body ?? '';
+  const cached = statsCache.get(post);
+  if (cached?.body === body) return cached;
+  const stats = { body, ...readingStats(body) };
+  statsCache.set(post, stats);
+  return stats;
+}
+
 export function postMinutes(post: Post): number {
-  return readingMinutes(post.body ?? '');
+  return postStats(post).minutes;
 }
 
 export function postWords(post: Post): number {
-  return wordCount(post.body ?? '');
+  return postStats(post).words;
 }
 
 /**

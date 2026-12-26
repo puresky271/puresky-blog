@@ -17,7 +17,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## 常用命令
 
 仓库根目录的 package.json 只转发命令、不装依赖：`npm run dev`（就是 site 的 dev）、`npm run dev:worker` / `dev:worker:offline`、
-`npm run check`（site 的 check 加 worker 的 typecheck）、`npm run setup`（两边各自 npm install）。
+`npm run check`（site 的 check 加 worker 的 typecheck）、`npm test`（站点与编辑器测试，再跑 Worker 的临时 D1 测试）、`npm run setup`（两边各自 npm install）。
 
 ### site（Node ≥ 22.12）
 
@@ -25,6 +25,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 npm run dev       # astro dev，本地 :4321。.env.development 让 API 指向本地 worker :8787
 npm run build     # astro build && pagefind（生成搜索索引；开发模式下没有搜索）
 npm run check     # astro check + svelte-check，两者都应 0 错误 0 警告
+npm test          # 正文统计、草稿链接、KaTeX、模型目录和发布回执
 npm run icons     # 改了 scripts/gen-icons.mjs 的图标列表后重新生成 src/lib/icons.generated.ts
 npm run deploy    # 构建 + 搜索索引 + 把 dist/ 上传到 Cloudflare（需先 npx wrangler login；先停掉 dev server）
 ```
@@ -73,15 +74,19 @@ GITHUB_TOKEN 对构建是可选的，对线上 worker 实际是必需的：未�
 ### 内容
 
 `site/src/content/` 四个集合：`posts`（md，新文章一律 .md；MDX 会把正文里的 { } < 当语法）、`illustrations`（md + `src/assets/illustrations` 里的图）、`projects`、`friends`（json）。
-分类（一篇一个）和标签（一篇三到五个）都是 `config.ts` 里的受控词表：`CATEGORIES`、`TAG_GROUPS`、`TAGS`。
+每篇文章选一个一级分类和属于它的二级分类。标签建议三到五个，最多六个。词表在 `config.ts` 的 `CATEGORIES`、`SUBCATEGORIES`、`TAG_GROUPS`、`TAGS` 中。
+摘要长度由 `POST_DESCRIPTION_LENGTH` 定义，内容集合与编辑器共用。修改范围时同步验证编辑器的上下限提示和保存检查。
 写了词表外的分类或标签，整个 posts 集合会加载失败（dev 下所有文章 404），新增标签先在 `TAGS` 里登记，slug 只增不改。
 算法题解技法（`algo` 组）和数据结构概念（`dsa` 组）是分开的两组标签，别混用。
 系列名是自由字符串，但 `SERIES` 里登记的名字会进编辑器的自动补全，开新系列先登记更稳妥。
 算法解题文章用 frontmatter 的 `leetcodeSlugs` 关联力扣题目，可以关联多道；文章页顶部的提示条按顺序列出，`scripts/sync-leetcode.mjs` 按它刷新 `src/data/leetcode/questions.json` 快照。
 页面一律通过 `src/lib/content.ts` 查内容（草稿过滤、排序、统计只在这一处），不直接调 `getCollection`。
+开发模式允许预览草稿。正式站会保留正文里指向草稿的标题和格式，暂时去掉链接。目标发布后重新构建即可恢复跳转。归档文章保留原链接。
 Markdown 走 `unified()` 处理器：`remark-cjk-friendly`（中文全角标点旁的加粗）、`remark-cjk-lines`（去掉汉字间软换行）、
 `remark-callout`（`> [!NOTE]`）、`remark-code-tabs`（`:::tabs` 容器里的相邻围栏代码块合成多语言选项卡，纯 CSS 切换）、`remark-terminal`（`:::terminal [linux|bash|powershell|...] [title]` 终端块，走 micromark 词法扩展保留原文，区分提示符/命令/输出日志，一键只复制命令，超长自动折叠，由 `lib/terminal.ts` 在文章页和编辑器预览共用增强）、`remark-ruby`（`{基文|旁注}` 与逐字 `{端程山|はる|か|やま}` 振假名，生成 `<ruby>`）、`rehype-heading-anchors`（保留中文的锚点，跳过 `<rt>`/`<rp>`）、`rehype-external-links`。
-论文解读的中英对照靠 `remark-paper.mjs` 的 `:::bi` / `:::figure` / `:::annotation` / `:::source` 容器：`:::bi` 和 `:::figure` 用单独一行的 `:::zh` 切成英文原文和中文译文两半，输出 `.bi-en` / `.bi-zh` 两个块，页面顶部 `PaperLangToggle.astro` 的「中文译文 / 英文原文」滑块按 `<html data-paper-lang>` 用 CSS display 切换；`:::annotation` 渲染成和提示块同一套卡片（青绿色 + 铅笔图标，亮色 #48D1CC、暗色 #008B8B），`:::source` 是原文出处卡片。字数统计（`lib/format.ts` 和编辑器状态栏）只算默认显示的中文那一半，英文原文那半不重复计入。
+论文解读的中英对照由 `remark-paper.mjs` 处理。`:::bi` 和 `:::figure` 用单独一行的 `:::zh` 分隔英文原文和中文译文，输出 `.bi-en` 和 `.bi-zh` 两个块。`PaperLangToggle.astro` 通过 `<html data-paper-lang>` 切换显示语言。`:::annotation` 复用提示卡片，带青绿色铅笔图标，`:::source` 是原文出处卡片。
+站点、编辑器状态栏和文章列表共用 `src/lib/markdown/text-stats.mjs`，双语段落只统计默认显示的译文，旁注只统计基文。站点阅读量包含代码和终端输出，编辑器的写作字数排除这两类内容。阅读速度取自 `config.ts`。
+数学公式由本地 `src/lib/markdown/rehype-katex.mjs` 渲染，`prose.css` 使用同一份 KaTeX 的样式。如遇公式字体 404，先在 `site/` 运行 `npm test` 核对安装包中的字体文件。
 把外部文章做成精选收录、把外部论文做成论文解读的完整流程（抓原文、提原图、分包翻译、拼装、验证）见项目 skill `.agents/skills/curation-post/SKILL.md` 和 `.agents/skills/paper-reading/SKILL.md`。
 交互动画用 `:::animation <type>` + YAML 配置，`remark-animation.mjs` 只放行内置类型；`components/animation/mount.ts` 按类型懒加载 Svelte 组件，正式文章和编辑器预览共用挂载逻辑。当前内置 `kmp`、`tree-traversal`（`order: preorder | inorder | postorder`，`method: recursive | iterative`）、`tree-levelorder`（无配置）、`tree-reconstruction`（`order: preorder | postorder`）、`expression-tree`（无配置）、`rpn-eval`（可选 `tokens`，默认 `3 4 2 * +`，演示逆波兰表达式求值：数字入栈、运算符弹右再弹左、算完压回）、`min-stack`（可选 `mode: sync | compressed | diff | inline` 与 `ops` 操作序列，演示最小栈的同步辅助栈、压缩辅助栈、单栈差值编码与单栈内联备份四种实现，支持界面内切换模式与自定义操作重跑）、`path-sum`（可选 `mode: rec | bfs | dfs-iter | bfs-parent | backtrack | copy-257`，`target: -1000..1000` 与 `bug: boolean`，联动演示力扣 112 递归/BFS/迭代栈、力扣 113 BFS 父指针还原与 DFS 引用回溯及漏写 `pop_back()` 污染对照、力扣 257 值拷贝对照）、`lowerbit`（`value: 1..255`）、`fenwick-query`（`index: 1..14`）、`fenwick-update`（`index: 1..14`，`delta: -9..9` 且非零）、`circular-queue`（`method: flag | count | sacrifice`，演示循环队列的三种判空判满方法）和 `avl-rotate`（`kind: left | right | lr | rl`，演示 AVL 树单旋与双旋）、`b-tree`（`mode: search | insert | delete`，演示 B 树查找、上溢分裂与删除借键合并塌缩）、`thread-build`（`order: inorder | preorder | postorder`，演示线索化时 `pre` 前驱指针的移动和虚线线索的生成过程）和 `thread-traverse`（`order: inorder | preorder | postorder`，演示三种线索树的遍历，`p` 指针在结点间跳、走过的边或线索高亮，后序演示倒序收集再翻转）、`graph-dfs`（无配置，沿用二叉树那套树图，用主色实线标当前路径、虚线标走过又退回的边，配合调用栈演示“一条路走到黑”）、`graph-bfs`（无配置，在同一棵树上用发现边、队列和访问序列演示“先近后远，层层推进”）、`relation-anatomy`（无配置，用 Artist(id, name, year, country) 表演示 relation、tuple、attribute、domain、schema、instance 和 primary key 七个概念）、`sqlite-internals`（`mode: vdbe | btree-lookup | wal`，演示 SQLite 的 SQL 编译与 VDBE 字节码单步执行、二级索引与主表两棵 B 树协同回表及 Pager 页缓存、Rollback Journal 断电恢复与 WAL 快照隔离并发）、`sorting-trace`（`algo: selection | insertion | bubble | shell | heap | merge | quick`，用同一组数据演示七种比较排序的推进，带柱子、指针标签、有序区着色、比较与移动计数，冒泡演示相邻交换和提前退出，希尔在侧栏显示当前增量，堆排序标出有效堆区间，归并排序多一行辅助数组输出，快速排序标出基准和左右指针）、`panorama-lyrics`（《端程山》日文原文与双版本中译对照、实时音频联动与 MV 分镜展示）、`cassiopeia-stars`（《仙后座五曜》三维光年纵深、北天极周日寻星与恒星天体物理交互观测台）、`tempura`（《天妇罗：水与油的四百年》的 lieflat 风四卡数据图版，按 lieflat-charts 的 porcelain 青瓷蓝绘制油温区间、衣的水油交替、八种食材的旬期弧线矩阵与脂质对照，滚入视野才播，可重播）。精选收录里复刻原站交互的两套组件也在这里注册：`ws-*`（《Sparks of Weight-Space Programming》，数据在 `public/data/weight-space/`）和 `bigym-film` / `bigym-board` / `bigym-tasks` / `bigym-cost` / `bigym-explorer`（《BiGym 2.0》，数据在 `public/data/bigym2/`，视频和任务缩略图在 `public/media/bigym2/`）。《Geist 设计系统》收录也复刻了一整套：`geist-gallery`（`group: actions | inputs | choices | data | feedback | overlays | containers`，渲染原站组件示例快照，数据在 `public/data/geist/<group>.json`，交互版组件在 `components/animation/geist/interactive/`）和 `geist-palette` / `geist-type` / `geist-materials` / `geist-terminal` / `geist-grid` 五个基础演示（数据在 `public/data/geist/foundations/`，设计令牌与工具类在 `components/animation/geist/`，Geist 字体在 `public/fonts/geist/`，OFL 授权）。这套复刻里可复用的部分已经抽成公共层：快照的加载、自闭合标签展开、空示例过滤、交互状态模拟和可交互版本挂载在 `site/src/lib/snapshot.ts`，挡住文章正文排版外溢的样式在 `components/animation/snapshot/base.css`（演示根节点带 `snapshot-root` 类）；复刻外部站点示例的完整流程见 skill `.agents/skills/external-snapshot-replica/SKILL.md`。新增或嵌入动画见项目 skill `.agents/skills/article-animations/SKILL.md`。
 代码块语言的别名（`python3`、`golang` 等）在 `astro.config.mjs` 的 `shikiConfig.langAlias` 里，shiki 不认识的写法会静默退成纯文本，新增别名加在那里。
@@ -158,12 +163,13 @@ GitHub 的几块（资料、状态、日历、仓库、动态）各自失败：�
 
 ### 模型榜单
 
-`/activity/models/` 是「近期大模型的个人评测」榜单，从夯到拉五档，动态页页头下面有入口卡。
+`/activity/models/` 展示五档个人评测和待评模型，入口在关于页和页脚。
 
 - 主观数据只有一个文件：`src/data/leaderboard.json`（`updatedAt` + `models`）。条目只存人的判断：`id` 用 OpenRouter 的 model id，同时当价格匹配键和深链锚点；此外是名称、厂商、档位、档内顺序、标签、分项评分、blurb、点评、使用场景、上下榜状态。点评是纯文本，空行分段。
-- 价格、上下文长度、发布日期**不写进 json**：构建期 `lib/models.ts` 抓 OpenRouter `/api/v1/models`，缓存进 `node_modules/.cache/puresky`（开发模式 6 小时，构建总是重抓；失败沿用上次，彻底失败返回 null，页面把价格显示成「—」）。抓取失败不阻断构建，规则同上面的快照。
+- `src/data/model-watchlist.json` 只存待评版本的 OpenRouter ID。已经评过的版本自动排除，包括已下榜的模型。更新清单不改变个人评测日期。
+- 站点与编辑器共用 `src/lib/openrouter.mjs` 抓取目录，按完整 ID 读取报价、上下文、收录日期和 Artificial Analysis 智能指数。第三方指数与个人分项评分分开。构建期 `src/lib/models.ts` 缓存目录到 `node_modules/.cache/puresky`，开发模式复用 6 小时，构建总是重抓。失败时沿用旧快照，没有快照也能显示原有评测。
 - 五档 id（`hang` / `elite` / `mid` / `npc` / `trash`）和档位名在 `lib/leaderboard.ts` 的 `TIERS` 里，只增不改；模型标签走 `config.ts` 的 TAGS（`model` 组），写词表外的标签校验直接失败。
-- 页面主体是单个 Svelte 岛屿 `components/leaderboard/LeaderboardView.svelte`：五档横排卡片、点开侧边抽屉看标签和点评、`hash` 深链（`anchorOf(model.id)`）、已下榜的收在页面底部折叠区。编辑器预览复用同一个 `TierBoard.svelte`，别另写一套渲染。
+- 页面主体是单个 Svelte 岛屿 `components/leaderboard/LeaderboardView.svelte`。切换分项只改变卡片显示的数值，保留档内顺序。详情抽屉支持 `anchorOf(model.id)` 深链，`#watchlist` 定位待评清单。编辑器预览复用同一个 `TierBoard.svelte`。
 - 编辑器第四个模式「榜单」读写同一个 json：左边候选池（OpenRouter 最近 30 天新增且不在榜的模型）加五档拖拽列表，右边实时预览，保存走 `POST /__editor/api/leaderboard`，写文件前用和 `parseLeaderboard` 对齐的规则校验。候选池的数据源和构建期一致，但请求发生在编辑器接口里。
 - 新增模型图标放 `public/models/icons/`，条目里 `icon` 写 `/models/icons/xxx.svg`；没填就按厂商色加首字母占位。
 

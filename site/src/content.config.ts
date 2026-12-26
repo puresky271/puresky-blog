@@ -11,7 +11,7 @@ import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 
-import { CATEGORY_IDS, SUBCATEGORIES, SUBCATEGORY_IDS, TAG_NAMES } from './config';
+import { CATEGORY_IDS, POST_DESCRIPTION_LENGTH, SUBCATEGORIES, SUBCATEGORY_IDS, TAG_NAMES } from './config';
 
 /**
  * 文章图片（posts/images/）不进仓库，只在本机。没有这张图的构建（CI、别人 clone）当作没有封面，
@@ -26,7 +26,7 @@ const posts = defineCollection({
     z.object({
       title: z.string().max(80),
       /** 摘要。列表页、搜索结果和 OG 卡片都用它，所以别留空。 */
-      description: z.string().min(10).max(300),
+      description: z.string().min(POST_DESCRIPTION_LENGTH.min).max(POST_DESCRIPTION_LENGTH.max),
       pubDate: z.coerce.date(),
       updatedDate: z.coerce.date().optional(),
       /** 原文作者。精选收录这类外部文章写原作者，没有就回落到站点作者。 */
@@ -45,7 +45,7 @@ const posts = defineCollection({
       problemSource: z.string().max(160).optional(),
       /** 题目原文链接。有 problemSource 时才会显示。 */
       problemUrl: z.url().optional(),
-      /** 三到五个，只能从 config.ts 的 TAGS 里选。 */
+      /** 建议三到五个，最多六个，只能从 config.ts 的 TAGS 里选。 */
       tags: z.array(z.enum(TAG_NAMES)).max(6).default([]),
 
       /** 系列名。同系列文章在文末互相串联。 */

@@ -6,7 +6,7 @@
    * 支持三种整台形态或嵌入单模视图（由 YAML config.view 决定）：
    *   1. depth（三维纵深）：拖动观测倾角滑块（0° 地球仰视投影 -> 90° 银河侧面剖面），
    *      亲眼看见扁平的 W 折线在 55 光年到 550 光年的深空里散开成五级纵深阶梯；支持切换西方星座连线与中国古星官（王良、策、阁道）。
-   *   2. polar（北极星罗盘）：拨动季节与观测时刻（或开启星轨自动旋转），演示仙后座与北斗七星隔着北极星的跷跷板拱极运动，
+   *   2. polar（北极星罗盘）：拨动季节与观测时刻，演示仙后座与北斗七星隔着北极星的跷跷板拱极运动，
    *      以及用仙后座两侧张角延伸线锁定北极星的几何寻星法。
    *   3. physics（恒星实验室）：将五颗主星与太阳放在同一张赫罗图温标与赤道自转剖面上，对比 43 倍太阳半径的红巨星王良四、
    *      每秒 432 公里甩出等离子圆盘的壳层星“策”以及扁球形的王良一。
@@ -20,6 +20,10 @@
   import type { AnimationProps } from './mount';
 
   const { config = {} }: AnimationProps = $props();
+  const uid = $props.id();
+  const skyId = `cas-sky-${uid}`;
+  const milkyWayId = `cas-milkyway-${uid}`;
+  const glowId = `cas-glow-${uid}`;
 
   type LabTab = 'depth' | 'polar' | 'physics';
   type CultureOverlay = 'both' | 'western' | 'chinese';
@@ -45,8 +49,17 @@
   let cultureMode = $state<CultureOverlay>('both');
   let depthTweenFrame = 0;
 
-  function animateDepthTo(target: number) {
+  function stopDepthTween() {
     cancelAnimationFrame(depthTweenFrame);
+  }
+
+  // 手动调节、切换视图或重建编辑器预览时，旧动画不能再写回倾角。
+  $effect(() => {
+    if (activeTab === 'depth') return stopDepthTween;
+  });
+
+  function animateDepthTo(target: number) {
+    stopDepthTween();
     const reduce = typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduce) {
       depthPitch = target;
@@ -92,7 +105,6 @@
         idx,
         x,
         y,
-        depthY,
         r,
       };
     })
@@ -149,22 +161,56 @@
     selectedIdx = index;
   }
 
-  function onDepthKeydown(event: KeyboardEvent) {
-    if (event.key === 'ArrowLeft') {
+  function starLabel(index: number) {
+    const star = CASSIOPEIA_STARS[index];
+    return `查看 ${star.zhName}（${star.bayer}，距离 ${star.distanceLy} 光年）`;
+  }
+
+  function onStarKeydown(event: KeyboardEvent, index: number) {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    if (activeTab === 'depth' && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) {
       event.preventDefault();
-      selectedIdx = (selectedIdx + CASSIOPEIA_STARS.length - 1) % CASSIOPEIA_STARS.length;
-    } else if (event.key === 'ArrowRight') {
-      event.preventDefault();
-      selectedIdx = (selectedIdx + 1) % CASSIOPEIA_STARS.length;
-    } else if (event.key === 'ArrowUp') {
-      event.preventDefault();
-      depthPitch = Math.min(100, depthPitch + 10);
-    } else if (event.key === 'ArrowDown') {
-      event.preventDefault();
-      depthPitch = Math.max(0, depthPitch - 10);
+      stopDepthTween();
+      depthPitch = Math.max(0, Math.min(100, depthPitch + (event.key === 'ArrowUp' ? 10 : -10)));
+      return;
     }
+    const count = CASSIOPEIA_STARS.length;
+    let next = index;
+    switch (event.key) {
+      case 'ArrowLeft': next = (index + count - 1) % count; break;
+      case 'ArrowRight': next = (index + 1) % count; break;
+      case 'Home': next = 0; break;
+      case 'End': next = count - 1; break;
+      case 'Enter':
+      case ' ': break;
+      default: return;
+    }
+    event.preventDefault();
+    selectStar(next);
+    // 物理视图有两组同名恒星，焦点只在当前图内移动。
+    const group = (event.currentTarget as SVGGElement).parentElement;
+    group?.querySelectorAll<SVGGElement>(':scope > .star-node')[next]?.focus();
   }
 </script>
+
+<!-- 切换视图会卸载上一个 SVG，每张图都需要自己的背景和滤镜。 -->
+{#snippet skyBackground()}
+  <defs>
+    <radialGradient id={skyId} cx="50%" cy="45%" r="70%">
+      <stop offset="0%" stop-color="#111a2e" />
+      <stop offset="65%" stop-color="#0a1020" />
+      <stop offset="100%" stop-color="#060913" />
+    </radialGradient>
+    <filter id={glowId} x="-60%" y="-60%" width="220%" height="220%">
+      <feGaussianBlur stdDeviation="5.5" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+  <rect width="960" height="400" rx="12" fill={`url(#${skyId})`} />
+{/snippet}
 
 <section class="cas-lab" aria-label="仙后座五颗主星交互观测台">
   <!-- 顶部标题与模式切换栏 -->
@@ -218,7 +264,7 @@
   {#if activeTab === 'depth'}
     <div class="cas-toolbar">
       <div class="slider-group">
-        <label for="cas-depth-slider" class="slider-label">
+        <label for={`cas-depth-${uid}`} class="slider-label">
           <span>空间观测倾角</span>
           <strong class="tabular">{Math.round(depthPitch * 0.9)}°</strong>
           <span class="slider-hint">
@@ -239,12 +285,13 @@
             地球仰视 (0°)
           </button>
           <input
-            id="cas-depth-slider"
+            id={`cas-depth-${uid}`}
             type="range"
             min="0"
             max="100"
             step="1"
             bind:value={depthPitch}
+            oninput={stopDepthTween}
             aria-label="调整三维观测倾角，从 0 度地球平面投影切换到 90 度光年距离纵深"
           />
           <button
@@ -283,37 +330,23 @@
 
     <div
       class="canvas-wrap"
-      role="region"
-      tabindex="0"
+      role="group"
       aria-label="仙后座五颗主星空间分布图，按左右方向键切换恒星，上下方向键调节空间倾角"
-      onkeydown={onDepthKeydown}
     >
       <svg viewBox="0 0 960 400" class="sky-svg">
+        {@render skyBackground()}
         <defs>
-          <radialGradient id="cas-sky-bg" cx="50%" cy="45%" r="70%">
-            <stop offset="0%" stop-color="#111a2e" />
-            <stop offset="65%" stop-color="#0a1020" />
-            <stop offset="100%" stop-color="#060913" />
-          </radialGradient>
-          <linearGradient id="cas-milkyway" x1="0%" y1="75%" x2="100%" y2="20%">
+          <linearGradient id={milkyWayId} x1="0%" y1="75%" x2="100%" y2="20%">
             <stop offset="0%" stop-color="#3b82f6" stop-opacity="0.03" />
             <stop offset="45%" stop-color="#93c5fd" stop-opacity="0.11" />
             <stop offset="100%" stop-color="#6366f1" stop-opacity="0.04" />
           </linearGradient>
-          <filter id="cas-glow" x="-60%" y="-60%" width="220%" height="220%">
-            <feGaussianBlur stdDeviation="5.5" result="blur" />
-            <feMerge>
-              <feMergeNode in="blur" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
         </defs>
 
-        <!-- 深空底色与银河淡带 -->
-        <rect width="960" height="400" rx="12" fill="url(#cas-sky-bg)" />
+        <!-- 银河淡带 -->
         <path
           d="M -20 310 Q 320 190 540 165 T 980 95 L 980 235 Q 580 265 310 355 L -20 390 Z"
-          fill="url(#cas-milkyway)"
+          fill={`url(#${milkyWayId})`}
           opacity={1 - tRatio * 0.65}
         />
 
@@ -470,9 +503,11 @@
             class:selected={isSelected}
             transform={`translate(${item.x}, ${item.y})`}
             onclick={() => selectStar(item.idx)}
+            onkeydown={(event) => onStarKeydown(event, item.idx)}
             role="button"
-            tabindex="-1"
-            aria-label={`查看 ${item.star.zhName}（${item.star.bayer}，距离 ${item.star.distanceLy} 光年）`}
+            tabindex={isSelected ? 0 : -1}
+            aria-pressed={isSelected}
+            aria-label={starLabel(item.idx)}
           >
             <!-- 点击热区 -->
             <circle r="28" fill="transparent" />
@@ -490,7 +525,7 @@
             {/if}
 
             <!-- 恒星外晕与星芒十字 -->
-            <circle r={item.r * 1.95} fill={item.star.glowColor} opacity={isSelected ? 0.36 : 0.2} filter="url(#cas-glow)" />
+            <circle r={item.r * 1.95} fill={item.star.glowColor} opacity={isSelected ? 0.36 : 0.2} filter={`url(#${glowId})`} />
             <line x1={-item.r * 2.1} y1="0" x2={item.r * 2.1} y2="0" stroke={item.star.color} stroke-width="1" opacity="0.65" />
             <line x1="0" y1={-item.r * 2.1} x2="0" y2={item.r * 2.1} stroke={item.star.color} stroke-width="1" opacity="0.65" />
 
@@ -544,14 +579,14 @@
   {:else if activeTab === 'polar'}
     <div class="cas-toolbar">
       <div class="slider-group">
-        <label for="cas-angle-slider" class="slider-label">
+        <label for={`cas-angle-${uid}`} class="slider-label">
           <span>周日 / 四季星空旋转角</span>
           <strong class="tabular">{Math.round(skyAngle)}°</strong>
           <span class="slider-hint">{currentSeasonNote}</span>
         </label>
         <div class="slider-row">
           <input
-            id="cas-angle-slider"
+            id={`cas-angle-${uid}`}
             type="range"
             min="0"
             max="360"
@@ -561,10 +596,11 @@
           />
           <div class="season-btns">
             {#each SEASON_PRESETS as preset (preset.label)}
+              {@const distance = Math.abs(skyAngle - preset.angle)}
               <button
                 type="button"
                 class="preset-chip"
-                class:active={Math.abs(skyAngle - preset.angle) < 12}
+                class:active={Math.min(distance, 360 - distance) < 12}
                 onclick={() => (skyAngle = preset.angle)}
               >
                 {preset.label.split(' · ')[0]}
@@ -596,7 +632,7 @@
 
     <div class="canvas-wrap">
       <svg viewBox="0 0 960 400" class="sky-svg">
-        <rect width="960" height="400" rx="12" fill="url(#cas-sky-bg)" />
+        {@render skyBackground()}
 
         <!-- 左侧：北天极旋转星盘 (中心 290, 196) -->
         <g transform="translate(290, 196)">
@@ -662,6 +698,11 @@
                 class="star-node"
                 transform={`translate(${s.x}, ${s.y})`}
                 onclick={() => selectStar(idx)}
+                onkeydown={(event) => onStarKeydown(event, idx)}
+                role="button"
+                tabindex={idx === selectedIdx ? 0 : -1}
+                aria-pressed={idx === selectedIdx}
+                aria-label={starLabel(idx)}
               >
                 <circle r="14" fill="transparent" />
                 {#if idx === selectedIdx}
@@ -758,7 +799,7 @@
 
           <rect x="22" y="272" width="346" height="26" rx="6" fill="#172554" fill-opacity="0.65" />
           <text x="34" y="289" fill="#93c5fd" font-size="10.5" font-family="var(--font-mono)">
-            当前天球姿态：{SEASON_PRESETS.find((p) => Math.abs(skyAngle - p.angle) < 45)?.note ?? currentSeasonNote}
+            当前天球姿态：{SEASON_PRESETS[Math.round(skyAngle / 90) % SEASON_PRESETS.length].note}
           </text>
         </g>
       </svg>
@@ -789,7 +830,7 @@
 
     <div class="canvas-wrap">
       <svg viewBox="0 0 960 400" class="sky-svg">
-        <rect width="960" height="400" rx="12" fill="url(#cas-sky-bg)" />
+        {@render skyBackground()}
 
         <!-- 左半区：五颗主星真实半径与自转扁球比例排队 -->
         <text x="32" y="34" fill="#f8fafc" font-size="13.5" font-weight="700">
@@ -820,6 +861,11 @@
             class="star-node"
             transform={`translate(${cx}, 228)`}
             onclick={() => selectStar(idx)}
+            onkeydown={(event) => onStarKeydown(event, idx)}
+            role="button"
+            tabindex={isSel ? 0 : -1}
+            aria-pressed={isSel}
+            aria-label={starLabel(idx)}
           >
             <rect x="-46" y="-85" width="92" height="165" fill="transparent" />
             {#if isSel}
@@ -842,7 +888,7 @@
                 stroke="#60a5fa"
                 stroke-width="4"
                 opacity="0.45"
-                filter="url(#cas-glow)"
+                filter={`url(#${glowId})`}
               />
               <ellipse
                 rx={eqR * 1.75}
@@ -933,6 +979,11 @@
               class="star-node"
               transform={`translate(${hrX}, ${hrY})`}
               onclick={() => selectStar(idx)}
+              onkeydown={(event) => onStarKeydown(event, idx)}
+              role="button"
+              tabindex={idx === selectedIdx ? 0 : -1}
+              aria-pressed={idx === selectedIdx}
+              aria-label={starLabel(idx)}
             >
               <circle r="14" fill="transparent" />
               {#if idx === selectedIdx}
@@ -1185,7 +1236,6 @@
   /* 星空画布区 */
   .canvas-wrap {
     padding: 0.75rem 0.9rem 0.5rem;
-    outline: none;
   }
   @media (width < 42rem) {
     .canvas-wrap {
@@ -1193,8 +1243,9 @@
       overscroll-behavior-x: contain;
     }
   }
-  .canvas-wrap:focus-visible {
-    box-shadow: inset 0 0 0 2px var(--ink);
+  .star-node:focus-visible {
+    outline: 2px solid white;
+    outline-offset: 2px;
   }
   .sky-svg {
     display: block;

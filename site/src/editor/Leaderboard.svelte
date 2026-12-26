@@ -163,6 +163,11 @@
     }
     const maxOrder = Math.max(0, ...file.models.filter((model) => model.tier === tier).map((model) => model.order));
     const model = emptyModel(entry.id, entry.name, entry.vendor, tier, maxOrder + 1);
+    model.icon = file.models.find((item) => item.vendor === entry.vendor && item.icon)?.icon;
+    model.link = `https://openrouter.ai/${entry.id}`;
+    // 初始目录只包含已入榜的模型，新加入的候选也要立即在预览中显示报价。
+    if (!catalog && candidatesFetchedAt) catalog = { fetchedAt: candidatesFetchedAt, models: {} };
+    if (catalog) catalog.models[entry.id] = entry;
     file.models.push(model);
     candidates = candidates.filter((candidate) => candidate.id !== entry.id);
     selectedId = model.id;

@@ -102,9 +102,9 @@
           <ModelIcon vendor={current.vendor} name={current.name} icon={current.icon} size={46} />
           <div class="head-copy">
             <h2 id="model-drawer-title" class="name">{current.name}</h2>
-            <p class="vendor">{current.vendor}</p>
-            <span class="tier-chip">{tierName(current.tier)}</span>
+            <p class="vendor">{current.vendor} · {current.retiredAt ? `${current.retiredAt} 下榜` : `${current.addedAt} 入榜`}</p>
           </div>
+          <span class="tier-chip">{tierName(current.tier)}</span>
           <button
             type="button"
             class="icon-btn close"
@@ -120,6 +120,14 @@
 
       <div class="body">
         <section class="block">
+          <h3 class="label">点评</h3>
+          <div class="review">
+            {#each paragraphs as paragraph, index (index)}<p>{paragraph}</p>{/each}
+          </div>
+          {#if current.useCase}<p class="use-case">{current.useCase}</p>{/if}
+        </section>
+
+        <section class="block">
           <h3 class="label">价格</h3>
           <dl class="stats">
             <div class="stat">
@@ -131,22 +139,28 @@
               <dd>{current.priceOutLabel}</dd>
             </div>
           </dl>
-          <p class="hint">单位是美元 / 百万 token。价格数据来自 OpenRouter。</p>
+          <p class="hint">{current.catalog ? 'OpenRouter 报价，美元 / 百万 token。' : 'OpenRouter 目录暂未提供该版本的报价。'}</p>
         </section>
 
         <dl class="facts">
           <div>
             <dt>上下文长度</dt>
-            <dd>{current.contextLabel}</dd>
+            <dd>{current.catalog?.contextLength?.toLocaleString('zh-CN') ?? '—'}</dd>
           </div>
           <div>
-            <dt>发布日期</dt>
+            <dt>{current.releasedAt ? '发布日期' : 'OpenRouter 收录'}</dt>
             <dd>{current.releasedLabel}</dd>
           </div>
+          {#if current.catalog?.intelligenceIndex != null}
+            <div class="benchmark">
+              <dt>Artificial Analysis 智能指数</dt>
+              <dd>{current.catalog.intelligenceIndex}</dd>
+            </div>
+          {/if}
         </dl>
 
         <section class="block">
-          <h3 class="label">分项评分</h3>
+          <h3 class="label">个人分项评分</h3>
           {#if scoreRows.length}
             <ul class="scores">
               {#each scoreRows as row (row.key)}
@@ -173,19 +187,6 @@
           </section>
         {/if}
 
-        <section class="block">
-          <h3 class="label">点评</h3>
-          <div class="review">
-            {#each paragraphs as paragraph, index (index)}<p>{paragraph}</p>{/each}
-          </div>
-        </section>
-
-        {#if current.useCase}
-          <section class="block">
-            <h3 class="label">使用场景</h3>
-            <p class="use-case">{current.useCase}</p>
-          </section>
-        {/if}
       </div>
 
       {#if current.link}
@@ -270,6 +271,7 @@
     min-width: 0;
   }
   .name {
+    overflow-wrap: anywhere;
     font-size: 1.125rem;
     font-weight: 650;
     line-height: 1.35;
@@ -281,6 +283,7 @@
     color: var(--fg-muted);
   }
   .tier-chip {
+    flex-shrink: 0;
     display: inline-flex;
     align-items: center;
     height: 1.5rem;
@@ -365,6 +368,12 @@
     font-size: 0.75rem;
     color: var(--fg-muted);
   }
+  .benchmark {
+    grid-column: 1 / -1;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
   .facts dd {
     margin: 0.1rem 0 0;
     font-size: 0.9375rem;
@@ -423,6 +432,7 @@
     color: var(--fg);
   }
   .use-case {
+    margin-top: 0.35rem;
     padding-left: 0.8rem;
     border-left: 2px solid color-mix(in oklab, var(--tier) 55%, transparent);
     font-size: 0.9375rem;
@@ -447,7 +457,7 @@
     .panel {
       width: 100%;
       height: auto;
-      max-height: 85vh;
+      max-height: 90dvh;
       border-left: 0;
       border-top: 1px solid var(--line);
       border-radius: var(--radius-card) var(--radius-card) 0 0;

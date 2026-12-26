@@ -5,6 +5,7 @@
  */
 
 import { CJK_CHARS_PER_MINUTE, LATIN_WORDS_PER_MINUTE, SITE, TAGS } from '@/config';
+import { countText } from './markdown/text-stats.mjs';
 
 const DATE_FULL = new Intl.DateTimeFormat('zh-CN', {
   year: 'numeric',
@@ -79,64 +80,11 @@ export function formatDuration(ms: number): string {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 }
 
-/**
- * 双语对照文章（:::bi / :::figure）里英文原文那一半默认不显示，字数不该把它算进去，
- * 否则一篇论文会被数成两篇。按行扫标记：进入 :::bi / :::figure 后跳过，遇到同层 :::zh 恢复，
- * 其他容器（:::annotation / :::tabs 等）照常计数。普通文章原样返回，数字不变。
- */
-function stripBilingualEnglish(markdown: string): string {
-  if (!/^:::+\s*(?:bi|figure)\b/m.test(markdown)) return markdown;
-  const out: string[] = [];
-  // true 表示这一层的内容是英文原文那一半，不计入字数。
-  const stack: boolean[] = [];
-  for (const line of markdown.split('\n')) {
-    const marker = /^:::+\s*([a-z][a-z0-9-]*)?\s*$/i.exec(line.trim());
-    if (marker) {
-      const name = marker[1]?.toLowerCase() ?? '';
-      if (!name) stack.pop();
-      else if (name === 'zh' && stack[stack.length - 1] === true) stack[stack.length - 1] = false;
-      else stack.push(name === 'bi' || name === 'figure');
-      out.push('');
-      continue;
-    }
-    out.push(stack.includes(true) ? '' : line);
-  }
-  return out.join('\n');
-}
-
-/** 振假名 / 行内旁注 `{基文|旁注}` 只计基文，不把旁注重复算进正文字数。 */
-function stripRubyAnnotations(markdown: string): string {
-  return markdown.replace(/\{([^}\r\n{|]+)\|[^}\r\n{]+\}/g, (match, base: string) =>
-    /^\s|\s$/.test(base) ? match : base
-  );
-}
-
-/** 正文的汉字数和西文词数。去掉 frontmatter、标签和 Markdown 符号后再数。 */
-function countText(markdown: string): { cjk: number; latin: number } {
-  const text = stripRubyAnnotations(stripBilingualEnglish(markdown))
-    .replace(/^---[\s\S]*?---/, '')
-    .replace(/^ {0,3}:::+\s*terminal\b[^\r\n]*$/gim, '')
-    .replace(/^ {0,3}:::+\s*$/gm, '')
-    .replace(/<![^<>]*>|<\/?[a-zA-Z][^<>]*>/g, ' ')
-    .replace(/[#>*_`~[\]()!|-]/g, ' ');
-  const cjk = text.match(/[㐀-鿿豈-﫿]/g)?.length ?? 0;
-  const latin = text.replace(/[㐀-鿿豈-﫿]/g, ' ').match(/[A-Za-z0-9]+/g)?.length ?? 0;
-  return { cjk, latin };
-}
-
-/**
- * 阅读时长。中文按字、西文按词分别估算再相加。
- * 代码块按西文算，比按字数估得准。
- */
-export function readingMinutes(markdown: string): number {
-  const { cjk, latin } = countText(markdown);
-  return Math.max(1, Math.round(cjk / CJK_CHARS_PER_MINUTE + latin / LATIN_WORDS_PER_MINUTE));
-}
-
-/** 字数：汉字按字、西文按词，和常见的中文字数统计口径一致。 */
-export function wordCount(markdown: string): number {
-  const { cjk, latin } = countText(markdown);
-  return cjk + latin;
+/** 中文按字、西文按词估时，站点和编辑器共用配置里的阅读速度。 */
+export function readingStats(markdown: string, mode: 'article' | 'editor' = 'article') {
+  const { cjk, latin, words } = countText(markdown, mode);
+  const minutes = Math.max(1, Math.round(cjk / CJK_CHARS_PER_MINUTE + latin / LATIN_WORDS_PER_MINUTE));
+  return { words, minutes };
 }
 
 /** 拼接 base path。站点可能部署在子路径下，站内链接一律经过这里。 */

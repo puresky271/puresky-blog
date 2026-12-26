@@ -86,6 +86,8 @@ export interface CatalogEntry {
   priceIn?: number;
   /** 输出价，美元 / 百万 token。 */
   priceOut?: number;
+  /** OpenRouter 返回的 Artificial Analysis 智能指数，独立于个人分项评分。 */
+  intelligenceIndex?: number;
 }
 
 export type Catalog = Record<string, CatalogEntry>;
@@ -231,15 +233,18 @@ export function todayISO(now: Date = new Date()): string {
 export function formatPrice(price?: number | null): string {
   if (price === undefined || price === null || !Number.isFinite(price) || price < 0) return '—';
   if (price === 0) return '免费';
-  const decimals = price >= 1 ? 2 : price >= 0.01 ? 3 : 4;
-  const text = price.toFixed(decimals).replace(/\.?0+$/, '');
+  const text = price.toLocaleString('en-US', { maximumFractionDigits: 6, useGrouping: false });
+  if (text === '0') return '<$0.000001';
   return `$${text}`;
 }
 
-/** 上下文长度：1048576 → 1M，128000 → 128K。 */
+/** 整数倍的二进制窗口保留常用简写，十进制窗口保留两位，避免 1.05M 显示为 1.1M。 */
 export function formatContext(tokens?: number | null): string {
   if (tokens === undefined || tokens === null || !Number.isFinite(tokens) || tokens <= 0) return '—';
-  if (tokens >= 1_000_000) return `${Number((tokens / 1_000_000).toFixed(1))}M`;
+  if (tokens % 1_048_576 === 0) return `${tokens / 1_048_576}M`;
+  if (tokens >= 1_000_000) return `${Number((tokens / 1_000_000).toFixed(2))}M`;
+  if (tokens % 1024 === 0) return `${tokens / 1024}K`;
+  if (tokens < 1000) return String(tokens);
   return `${Math.round(tokens / 1000)}K`;
 }
 

@@ -2,27 +2,27 @@
   /**
    * LeaderboardView.svelte — 模型榜单页的主体（Svelte 岛屿）。
    *
-   * 数据由页面在构建期算好传进来：这里只管交互（打开抽屉、hash 深链）
-   * 和「已下榜」折叠区。所有 window / history 只在 onMount 和事件里碰，SSR 安全。
+   * 在榜模型按个人档位排列，待评模型只展示外部目录数据。
    */
   import { onMount } from 'svelte';
 
   import Icon from '@/components/ui/Icon.svelte';
-  import { formatDate, formatDateISO } from '@/lib/format';
   import { iArchive, iCaretDown } from '@/lib/icons.generated';
-  import { anchorOf, retiredModels } from '@/lib/leaderboard';
-  import type { RankedModel } from '@/lib/leaderboard';
+  import { anchorOf, retiredModels, SCORE_KEYS, SCORE_LABELS } from '@/lib/leaderboard';
+  import type { CatalogEntry, RankedModel, ScoreKey } from '@/lib/leaderboard';
 
   import ModelCard from './ModelCard.svelte';
   import ModelDrawer from './ModelDrawer.svelte';
+  import ModelWatchlist from './ModelWatchlist.svelte';
   import TierBoard from './TierBoard.svelte';
 
-  let {
-    models,
-    updatedAt,
-    fetchedAt,
-  }: { models: RankedModel[]; updatedAt: string; fetchedAt: string | null } = $props();
+  let { models, pending, hasCatalog }: {
+    models: RankedModel[];
+    pending: (CatalogEntry & { icon?: string })[];
+    hasCatalog: boolean;
+  } = $props();
 
+  let metric = $state<ScoreKey | null>(null);
   let selectedId = $state<string | null>(null);
 
   const retired = $derived(retiredModels(models));
@@ -33,7 +33,7 @@
     if (typeof history === 'undefined') return;
     const path = `${location.pathname}${location.search}${hash ? `#${hash}` : ''}`;
     try {
-      history.replaceState(null, '', path);
+      history.replaceState(history.state, '', path);
     } catch {
       // 沙箱或特殊环境里改不了地址栏时不阻断交互。
     }
@@ -51,10 +51,8 @@
     writeHash(null);
   }
 
-  onMount(() => {
-    // 深链：刷新或分享进来的地址带 #锚点 时，直接打开对应模型的抽屉。
+  function syncHash() {
     const raw = location.hash.replace(/^#/, '');
-    if (!raw) return;
     let target = raw;
     try {
       target = decodeURIComponent(raw);
@@ -62,22 +60,32 @@
       // hash 不是合法编码就按原样比。
     }
     const model = models.find((item) => anchorOf(item.id) === target);
-    if (!model) return;
-    selectedId = model.id;
-    writeHash(anchorOf(model.id));
+    selectedId = model?.id ?? null;
+  }
+
+  onMount(() => {
+    syncHash();
+    window.addEventListener('hashchange', syncHash);
+    return () => window.removeEventListener('hashchange', syncHash);
   });
 </script>
 
 <div class="leaderboard">
-  <p class="meta meta-line">
-    <span>更新于 {formatDate(updatedAt)}</span>
-    <span class="sep" aria-hidden="true">·</span>
-    <span>价格来自 OpenRouter{fetchedAt ? `，抓取于 ${formatDateISO(fetchedAt)}` : ''}</span>
-    <span class="sep" aria-hidden="true">·</span>
-    <span>点开卡片看详细评测</span>
-  </p>
+  <div class="toolbar">
+    <div class="metrics" role="group" aria-label="卡片显示内容">
+      <button type="button" aria-pressed={metric === null} onclick={() => (metric = null)}>总览</button>
+      {#each SCORE_KEYS as key (key)}
+        <button type="button" aria-pressed={metric === key} onclick={() => (metric = key)}>{SCORE_LABELS[key]}</button>
+      {/each}
+    </div>
+    <p aria-live="polite">
+      {#if metric}个人评分 · 满分 100，保留档内顺序
+      {:else if hasCatalog}输入 / 输出 · 美元 / 百万 token
+      {:else}暂时无法获取 OpenRouter 报价{/if}
+    </p>
+  </div>
 
-  <TierBoard items={models} selectedId={selectedId ?? undefined} onselect={select} />
+  <TierBoard items={models} selectedId={selectedId ?? undefined} onselect={select} {metric} />
 
   {#if retired.length}
     <details class="retired">
@@ -97,30 +105,42 @@
       </ul>
     </details>
   {/if}
+  {#if pending.length}<ModelWatchlist items={pending} />{/if}
 </div>
 
 <ModelDrawer model={selected} onclose={close} />
 
 <style>
-  .leaderboard {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-  }
-
-  .meta-line {
+  .toolbar {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.35rem;
-    margin-bottom: 0.25rem;
+    justify-content: space-between;
+    gap: 0.35rem 1rem;
+    border-bottom: 1px solid var(--line-strong);
   }
-  .sep {
-    color: var(--fg-subtle);
+  .toolbar p { color: var(--fg-muted); font-size: 0.78rem; }
+  .metrics { display: flex; gap: 1.6rem; }
+  .metrics button {
+    font-size: 0.90625rem;
+    font-weight: 540;
+    padding: 0.8rem 0.1rem;
+    color: var(--fg-muted);
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    transition: color 160ms, border-color 160ms;
+  }
+  .metrics button:hover { color: var(--fg); }
+  .metrics button[aria-pressed='true'] { color: var(--accent-strong); border-color: var(--accent); }
+  @media (width < 48rem) {
+    .toolbar { border-bottom: 0; }
+    .toolbar p { margin-top: 0.35rem; font-size: 0.75rem; }
+    .metrics { width: 100%; justify-content: space-between; gap: 0.2rem; border-bottom: 1px solid var(--line-strong); }
+    .metrics button { font-size: 0.84375rem; }
   }
 
   .retired {
-    margin-top: 0.75rem;
+    margin-top: 1rem;
     border: 1px solid var(--line);
     border-radius: var(--radius-card);
     background: var(--surface);

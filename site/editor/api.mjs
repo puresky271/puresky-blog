@@ -18,6 +18,7 @@ import path from 'node:path';
 import { createMarkdownProcessor } from '@astrojs/markdown-remark';
 
 import { inspectPost } from '../scripts/release.mjs';
+import { fetchCatalog } from '../src/lib/openrouter.mjs';
 import { countWords, parse, serialize } from './frontmatter.mjs';
 import { formatCode } from './format-code.mjs';
 import { createGit } from './git.mjs';
@@ -27,7 +28,6 @@ import { createReceiptReader } from './release.mjs';
 import { applyVocabOp, readVocab, writeVocab } from './vocab.mjs';
 
 const LEADERBOARD_REL = 'src/data/leaderboard.json';
-const OPENROUTER_ENDPOINT = 'https://openrouter.ai/api/v1/models';
 /** OpenRouter 目录的内存缓存时长。抓取失败也缓存，免得每点一次刷新都等一次超时。 */
 const CATALOG_TTL = 5 * 60 * 1000;
 /** 候选池只看最近这么多天里新出现的模型。 */
@@ -190,86 +190,8 @@ function parseLeaderboardFile(raw, knownTags) {
   return { updatedAt, models };
 }
 
-/** OpenRouter 的厂商前缀 → 展示名，和 lib/models.ts 保持同一张表。 */
-const VENDOR_BY_PREFIX = {
-  openai: 'OpenAI',
-  anthropic: 'Anthropic',
-  google: 'Google',
-  meta: 'Meta',
-  'meta-llama': 'Meta',
-  deepseek: 'DeepSeek',
-  moonshotai: 'MoonshotAI',
-  minimax: 'MiniMax',
-  nvidia: 'NVIDIA',
-  mistralai: 'Mistral',
-  qwen: 'Qwen',
-  'z-ai': 'Z.ai',
-  stepfun: 'StepFun',
-  inclusionai: 'inclusionAI',
-  reflection: 'Reflection',
-  'particle-ai': 'Particle AI',
-  xai: 'xAI',
-  cohere: 'Cohere',
-  amazon: 'Amazon',
-  microsoft: 'Microsoft',
-};
-
-function vendorOf(id, name) {
-  const prefix = id.split('/')[0] ?? '';
-  const known = VENDOR_BY_PREFIX[prefix];
-  if (known) return known;
-  // OpenRouter 的 name 一般写成「厂商: 模型名」，兜底就从里面取。
-  const fromName = name.split(':')[0]?.trim();
-  if (fromName && fromName !== name) return fromName;
-  return prefix ? prefix[0].toUpperCase() + prefix.slice(1) : '未知';
-}
-
-/** OpenRouter 的价格是「每 token」的字符串，这里换算成「美元 / 百万 token」。 */
-function perMillion(value) {
-  const raw = typeof value === 'string' ? Number(value) : typeof value === 'number' ? value : Number.NaN;
-  if (!Number.isFinite(raw) || raw < 0) return undefined;
-  return Math.round(raw * 1_000_000 * 1e6) / 1e6;
-}
-
-function toCatalogEntry(raw) {
-  if (typeof raw !== 'object' || raw === null) return null;
-  const item = raw;
-  const id = typeof item.id === 'string' ? item.id : '';
-  if (!id) return null;
-  const name = typeof item.name === 'string' && item.name ? item.name : id;
-  const pricing = isRecord(item.pricing) ? item.pricing : {};
-  const contextLength = typeof item.context_length === 'number' && item.context_length > 0 ? item.context_length : undefined;
-  const created = typeof item.created === 'number' && item.created > 0 ? new Date(item.created * 1000).toISOString().slice(0, 10) : undefined;
-  return {
-    id,
-    name,
-    vendor: vendorOf(id, name),
-    contextLength,
-    created,
-    priceIn: perMillion(pricing.prompt),
-    priceOut: perMillion(pricing.completion),
-  };
-}
-
 let catalogCache = { at: 0, value: null };
 let catalogFetching = null;
-
-async function fetchCatalog() {
-  const response = await fetch(OPENROUTER_ENDPOINT, {
-    headers: { accept: 'application/json', 'user-agent': 'puresky-blog-editor' },
-    signal: AbortSignal.timeout(20_000),
-  });
-  if (!response.ok) throw new Error(`OpenRouter 返回 ${response.status}`);
-  const payload = await response.json();
-  if (!Array.isArray(payload?.data)) throw new Error('OpenRouter 返回的 data 不是数组');
-  const models = {};
-  for (const raw of payload.data) {
-    const entry = toCatalogEntry(raw);
-    if (entry) models[entry.id] = entry;
-  }
-  if (Object.keys(models).length === 0) throw new Error('OpenRouter 返回了空目录');
-  return models;
-}
 
 /**
  * 现场抓 OpenRouter 的模型目录，带 5 分钟内存缓存。
@@ -278,7 +200,7 @@ async function fetchCatalog() {
  */
 async function getCatalog(force = false) {
   if (!force && Date.now() - catalogCache.at < CATALOG_TTL) return catalogCache.value;
-  catalogFetching ??= fetchCatalog()
+  catalogFetching ??= fetchCatalog('puresky-blog-editor')
     .then((models) => ({ fetchedAt: new Date().toISOString(), models }))
     .catch((error) => {
       console.warn(`[editor] OpenRouter 模型目录抓取失败：${error.message ?? error}`);
@@ -598,8 +520,7 @@ export function createEditorApi({ root, markdown }) {
     const list = Object.values(snapshot.models)
       .filter((entry) => entry.created && entry.created >= cutoff && !entry.id.includes(':') && !existing.has(entry.id))
       .sort((a, b) => String(b.created).localeCompare(String(a.created)) || a.id.localeCompare(b.id))
-      .slice(0, CANDIDATE_LIMIT)
-      .map(({ id, name, vendor, contextLength, created, priceIn, priceOut }) => ({ id, name, vendor, contextLength, created, priceIn, priceOut }));
+      .slice(0, CANDIDATE_LIMIT);
     return { fetchedAt: snapshot.fetchedAt, candidates: list };
   }
 

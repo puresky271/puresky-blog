@@ -6,6 +6,8 @@
  * 打开 / 保存 / 删除 / 一键发布、改词表、改系列这些会动到不止一个面板的操作也都在这里。
  */
 
+import { POST_DESCRIPTION_LENGTH } from '@/config';
+
 import { api, ApiError, type ChangedPost, type Frontmatter, type GitChange, type GitStatus, type PostSummary, type SeriesOp, type Vocab, type VocabOp } from './client';
 import { NO_PHOTO, type PhotoContext, type PhotoLayout } from './photo';
 
@@ -129,41 +131,6 @@ export function relative(ms: number): string {
   return new Date(ms).toLocaleDateString('zh-CN');
 }
 
-/**
- * 双语对照文章里 :::bi / :::figure 的英文原文半边默认不显示，字数只算中文那一半。
- * 行扫描规则和 src/lib/format.ts 里的同名函数一致（那边是站点统计，这边是编辑器状态栏）。
- */
-function stripBilingualEnglish(body: string): string {
-  if (!/^:::+\s*(?:bi|figure)\b/m.test(body)) return body;
-  const out: string[] = [];
-  // true 表示这一层是英文原文那一半，不计入字数。
-  const stack: boolean[] = [];
-  for (const line of body.split('\n')) {
-    const m = /^:::+\s*([a-z][a-z0-9-]*)?\s*$/i.exec(line.trim());
-    if (m) {
-      const name = m[1]?.toLowerCase() ?? '';
-      if (!name) stack.pop();
-      else if (name === 'zh' && stack[stack.length - 1] === true) stack[stack.length - 1] = false;
-      else stack.push(name === 'bi' || name === 'figure');
-      out.push('');
-      continue;
-    }
-    out.push(stack.includes(true) ? '' : line);
-  }
-  return out.join('\n');
-}
-
-export function countText(body: string) {
-  const text = stripBilingualEnglish(body)
-    .replace(/```[\s\S]*?```/g, ' ')
-    .replace(/^ {0,3}:::+\s*terminal\b[\s\S]*?^ {0,3}:::+\s*$/gim, ' ')
-    .replace(/\{([^}\r\n{|]+)\|[^}\r\n{]+\}/g, (match, base: string) => (/^\s|\s$/.test(base) ? match : base))
-    .replace(/[#>*_`~[\]()!|-]/g, ' ');
-  const cjk = text.match(/[㐀-鿿豈-﫿]/g)?.length ?? 0;
-  const latin = text.replace(/[㐀-鿿豈-﫿]/g, ' ').match(/[A-Za-z0-9]+/g)?.length ?? 0;
-  return { words: cjk + latin, minutes: Math.max(1, Math.round(cjk / 380 + latin / 220)) };
-}
-
 const message = (error: unknown) => (error instanceof Error ? error.message : String(error));
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -221,8 +188,9 @@ class EditorStore {
     if (!SLUG.test(doc.slug)) list.push({ field: 'slug', text: '链接只能用小写字母、数字和连字符', level: 'error' });
     if (!title) list.push({ field: 'title', text: '还没有标题', level: 'error' });
     else if (title.length > 80) list.push({ field: 'title', text: `标题超过 80 字（现在 ${title.length}）`, level: 'error' });
-    if (description.length < 10) list.push({ field: 'description', text: '摘要至少 10 个字', level: 'error' });
-    else if (description.length > 200) list.push({ field: 'description', text: `摘要超过 200 字（现在 ${description.length}）`, level: 'error' });
+    const { min, max } = POST_DESCRIPTION_LENGTH;
+    if (description.length < min) list.push({ field: 'description', text: `摘要至少 ${min} 个字`, level: 'error' });
+    else if (description.length > max) list.push({ field: 'description', text: `摘要超过 ${max} 字（现在 ${description.length}）`, level: 'error' });
     if (!fm.pubDate) list.push({ field: 'pubDate', text: '缺少发布日期', level: 'error' });
     if (this.vocab.categories.length && !this.vocab.categories.some((c) => c.id === fm.category)) list.push({ field: 'category', text: '选一个分类', level: 'error' });
     if (this.vocab.subcategories.length && !this.vocab.subcategories.some((c) => c.id === fm.subcategory && c.category === fm.category)) list.push({ field: 'subcategory', text: '选一个属于当前分类的子类', level: 'error' });

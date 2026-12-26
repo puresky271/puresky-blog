@@ -16,9 +16,9 @@
 .bm-demo .bm-error {
   color: var(--bm-danger, #d93a4b);
 }
-.bm-demo /* ── 表头：说明文字在左，分段控件在右 ── */
 
-.bm-board-head {
+/* 表头的说明文字在左，分段控件在右 */
+.bm-demo .bm-board-head {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: end;
@@ -46,9 +46,9 @@
     gap: 0.9rem;
   }
 }
-.bm-demo /* ── 图表 ── */
 
-.bm-chart-scroll {
+/* 图表 */
+.bm-demo .bm-chart-scroll {
   overflow-x: auto;
   overscroll-behavior-x: contain;
 }
@@ -135,8 +135,8 @@
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-.bm-demo /* 学出来的策略用的是浅灰条，深色条上的白字在它上面看不清，按原站规则单独处理 */
-.bm-col[data-s='learned'] .bm-val {
+/* 学习策略使用浅灰条，数值改用深色以保证对比度。 */
+.bm-demo .bm-col[data-s='learned'] .bm-val {
   color: #15181d;
 }
 :root[data-theme='dark'] .bm-col:not([data-s='learned']) .bm-val {
@@ -145,16 +145,16 @@
 :root[data-theme='dark'] .bm-col[data-s='learned'] .bm-val {
   color: #fff;
 }
-.bm-demo /* 条太矮时数字挪到条的上方 */
-.bm-col.bm-short .bm-val {
+/* 条太矮时数字挪到条的上方 */
+.bm-demo .bm-col.bm-short .bm-val {
   top: auto;
   bottom: calc(100% + 0.35rem);
   transform: none;
   color: var(--bm-ink);
 }
-.bm-demo /* ── 悬停提示：方法名 + 跑分口径 ── */
 
-.bm-tip {
+/* 悬停提示显示方法名和跑分口径 */
+.bm-demo .bm-tip {
   position: absolute;
   bottom: calc(var(--h) + 0.45rem);
   left: 50%;
@@ -188,9 +188,9 @@
 .bm-demo .bm-col.bm-short .bm-tip {
   bottom: calc(var(--h) + 2rem);
 }
-.bm-demo /* ── 名字列：图标、名字、思考档位 ── */
 
-.bm-names {
+/* 名字列包含图标、名字和思考档位 */
+.bm-demo .bm-names {
   padding-top: 0.9rem;
 }
 .bm-demo .bm-nm {
@@ -210,7 +210,7 @@
   height: 1.35rem;
   margin-bottom: 0.25rem;
 }
-.bm-demo .bm-logo :global(svg) {
+.bm-demo .bm-logo svg {
   width: 100%;
   height: 100%;
   display: block;
