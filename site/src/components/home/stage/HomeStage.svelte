@@ -93,7 +93,13 @@
     }
     if (mode === 'music') void player.load();
 
-    const ro = new ResizeObserver(([entry]) => (width = entry.contentRect.width));
+    // 舞台高度由宽度推导，在观察回调中直接改高会再次触发布局和尺寸通知。
+    let resizeFrame = 0;
+    const ro = new ResizeObserver(([entry]) => {
+      const next = entry.contentRect.width;
+      cancelAnimationFrame(resizeFrame);
+      if (next !== width) resizeFrame = requestAnimationFrame(() => (width = next));
+    });
     ro.observe(stage!);
     const io = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
@@ -104,6 +110,7 @@
     return () => {
       window.removeEventListener('ambient:change', onAmbient);
       ro.disconnect();
+      cancelAnimationFrame(resizeFrame);
       io.disconnect();
       player.dockSuppressed = false;
       if (player.videoActive) player.exitVideo();

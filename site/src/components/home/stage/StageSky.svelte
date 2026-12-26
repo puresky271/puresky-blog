@@ -1,18 +1,14 @@
 <script lang="ts">
   /**
-   * StageSky.svelte — 舞台的天空模式：一扇看沈阳此刻天空的窗。
-   *
-   * 画面全部按真实数据画：
-   *   天色     按时段（破晓 / 白天 / 黄昏 / 夜晚）换整套配色，阴雨雪雾再罩一层灰幕。
-   *   日月轨迹 一条从地平线到地平线的弧，白天是太阳、夜里是月亮，位置按日出日落算；
-   *            月亮按日期算出真实月相。
-   *   云       数量和颜色随天气、时段变化，缓慢飘过。
-   *   粒子     夜里的星星和流星、风、雨、雪、雷雨闪光（复用 lib/sky/field.ts）。
-   *   云海     画面底部三层柔软的云，颜色被此刻的天光染上（朝霞、晚霞、月光）。
-   * 指针移动时远近几层有一点视差。数据和首页其他地方的天色是同一份（lib/sky/ambient.ts）。
+   * 首页天空窗。沈阳的时间、天气与站点共用，银河和云层是示意景观。
+   * 云的体积光预先计算，浏览器只在切换天色时重新着色。动态粒子由 SkyField 统一绘制。
    */
   import { onMount } from 'svelte';
 
+  import cirrus from '@/assets/sky/cirrus.webp?url';
+  import galaxy from '@/assets/sky/galaxy.webp?url';
+  import near from '@/assets/sky/near.webp?url';
+  import ridge from '@/assets/sky/ridge.webp?url';
   import Icon from '@/components/ui/Icon.svelte';
   import { WEATHER } from '@/config';
   import { iCloud, iCloudRain, iMapPin, iMoon, iSnowflake, iSun } from '@/lib/icons.generated';
@@ -23,49 +19,56 @@
   let now = $state<Date | null>(null);
   let canvas = $state<HTMLCanvasElement>();
   let host = $state<HTMLDivElement>();
-  let mx = $state(0);
-  let my = $state(0);
   let field: SkyField | null = null;
+  let moving = $state(false);
+  const id = $props.id();
 
   onMount(() => {
     startAmbient();
     ambient = getAmbient();
-    now = new Date();
-    const timer = setInterval(() => (now = new Date()), 15_000);
+    let timer: ReturnType<typeof setTimeout>;
+    const tick = () => {
+      now = new Date();
+      timer = setTimeout(tick, 60_000 - (now.getTime() % 60_000));
+    };
+    tick();
 
-    const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const motion = matchMedia('(prefers-reduced-motion: reduce)');
     try {
-      // 窗里的天总是「暗底亮粒子」的配色：星星、雨丝、雪片都是浅色的。
-      field = new SkyField(canvas!, 'dark', sceneOf(ambient), { density: 0.9, maxParticles: 220, still });
+      field = new SkyField(canvas!, 'dark', ambient, { density: 0.9, maxParticles: 220, still: motion.matches });
     } catch {
-      field = null;
+      // 画布不可用时仍保留云层、日月和时间。
     }
 
     const onAmbient = (event: Event) => {
       ambient = (event as CustomEvent<Ambient>).detail;
-      field?.setScene(sceneOf(ambient));
+      field?.setScene(ambient);
     };
-    window.addEventListener('ambient:change', onAmbient);
-
     let visible = false;
+    const syncMotion = () => {
+      const active = visible && !document.hidden;
+      moving = active && !motion.matches;
+      if (!moving) resetPointer();
+      field?.setStill(motion.matches);
+      if (active) field?.start();
+      else field?.stop();
+    };
     const io = new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
-      if (visible && !document.hidden) field?.start();
-      else field?.stop();
+      syncMotion();
     });
     io.observe(host!);
     const ro = new ResizeObserver(() => field?.resize());
     ro.observe(canvas!);
-    const onVisibility = () => {
-      if (document.hidden) field?.stop();
-      else if (visible) field?.start();
-    };
-    document.addEventListener('visibilitychange', onVisibility);
+    window.addEventListener('ambient:change', onAmbient);
+    document.addEventListener('visibilitychange', syncMotion);
+    motion.addEventListener('change', syncMotion);
 
     return () => {
-      clearInterval(timer);
+      clearTimeout(timer);
       window.removeEventListener('ambient:change', onAmbient);
-      document.removeEventListener('visibilitychange', onVisibility);
+      document.removeEventListener('visibilitychange', syncMotion);
+      motion.removeEventListener('change', syncMotion);
       io.disconnect();
       ro.disconnect();
       field?.destroy();
@@ -73,17 +76,20 @@
     };
   });
 
-  function sceneOf(a: Ambient) {
-    return { phase: a.phase, weather: a.weather, intensity: a.intensity };
+  function onPointer(event: PointerEvent) {
+    if (!moving || !host || event.pointerType === 'touch') return;
+    const { left, top, width, height } = host.getBoundingClientRect();
+    const x = event.clientX - left;
+    const y = event.clientY - top;
+    host.style.setProperty('--mx', String(x / width - 0.5));
+    host.style.setProperty('--my', String(y / height - 0.5));
+    field?.pointerMove(x, y);
   }
 
-  function onPointer(event: PointerEvent) {
-    const rect = host!.getBoundingClientRect();
-    mx = (event.clientX - rect.left) / rect.width - 0.5;
-    my = (event.clientY - rect.top) / rect.height - 0.5;
-    // 粒子场的指针交互（星星被拨开、风绕开）。
-    const r = canvas!.getBoundingClientRect();
-    field?.pointerMove(event.clientX - r.left, event.clientY - r.top);
+  function resetPointer() {
+    host?.style.removeProperty('--mx');
+    host?.style.removeProperty('--my');
+    field?.pointerLeave();
   }
 
   // ── 时间与日月 ─────────────────────────────────────────────────────────────
@@ -98,7 +104,12 @@
   /** 作者那边的「一天中的第几分钟」。 */
   const minuteOfDay = $derived.by(() => {
     if (!now) return 720;
-    const parts = new Intl.DateTimeFormat('en-GB', { timeZone: WEATHER.timeZone, hour: 'numeric', minute: 'numeric', hourCycle: 'h23' }).formatToParts(now);
+    const parts = new Intl.DateTimeFormat('en-GB', {
+      timeZone: WEATHER.timeZone,
+      hour: 'numeric',
+      minute: 'numeric',
+      hourCycle: 'h23',
+    }).formatToParts(now);
     const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
     return get('hour') * 60 + get('minute');
   });
@@ -123,7 +134,8 @@
     return { kind: isDay ? 'sun' : 'moon', u: progress };
   });
 
-  const hhmm = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(Math.round(m) % 60).padStart(2, '0')}`;
+  const hhmm = (m: number) =>
+    `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(Math.round(m) % 60).padStart(2, '0')}`;
   const until = $derived.by(() => {
     const target = isDay ? sun.sunset : sun.sunrise;
     let diff = target - minuteOfDay;
@@ -140,20 +152,21 @@
     y: ARC.cy - ARC.ry * Math.sin(Math.PI * u),
   });
   const bodyPos = $derived(point(Math.min(1, Math.max(0, body.u))));
-  /** 已经走过的那段弧。 */
-  const traveled = $derived.by(() => {
-    const steps = 32;
-    const u = Math.min(1, Math.max(0, body.u));
-    let d = '';
-    for (let i = 0; i <= steps; i += 1) {
-      const p = point((u * i) / steps);
-      d += `${i ? 'L' : 'M'}${p.x.toFixed(1)} ${p.y.toFixed(1)}`;
-    }
-    return d;
-  });
+  // 破晓和黄昏各跨过日出、日落。换成月亮时，霞光仍留在太阳沉下去的一侧。
+  const light = $derived(
+    body.kind === 'moon' && (ambient.phase === 'dawn' || ambient.phase === 'dusk')
+      ? point(ambient.phase === 'dawn' ? 0 : 1)
+      : bodyPos
+  );
+  const arcStart = `M${ARC.cx - ARC.rx} ${ARC.cy}A${ARC.rx} ${ARC.ry} 0 0 1`;
 
   /** 月相 0..1（0 新月、0.5 满月），以 2000-01-06 18:14 UTC 的新月为基准。 */
-  const moonPhase = $derived(now ? ((((now.getTime() - Date.UTC(2000, 0, 6, 18, 14)) / 86400000) % 29.530588853) + 29.530588853) % 29.530588853 / 29.530588853 : 0.5);
+  const moonPhase = $derived.by(() => {
+    if (!now) return 0.5;
+    const elapsed = now.getTime() - Date.UTC(2000, 0, 6, 18, 14);
+    const cycles = elapsed / 86_400_000 / 29.530588853;
+    return cycles - Math.floor(cycles);
+  });
   /** 月亮被照亮部分的轮廓（以月心为原点，半径 r）。 */
   function moonPath(p: number, r: number): string {
     const k = Math.cos(2 * Math.PI * p);
@@ -181,7 +194,7 @@
     }[ambient.weather]
   );
 
-  const PREVIEW_LABEL: Record<string, string> = {
+  const PREVIEW_LABEL: Record<Ambient['weather'], string> = {
     clear: '晴',
     cloudy: '多云',
     overcast: '阴',
@@ -192,31 +205,18 @@
     thunder: '雷雨',
   };
 
-  /** 云：数量随天气，位置和速度固定（用种子生成，每次渲染一致）。 */
-  const CLOUD_COUNT: Record<string, number> = { clear: 2, cloudy: 5, overcast: 8, fog: 4, drizzle: 6, rain: 7, snow: 6, thunder: 8 };
-  const clouds = $derived.by(() => {
-    const rand = seeded(7 + ambient.weather.length);
-    // 晴夜不放云，星空要干净。
-    const count = ambient.weather === 'clear' && ambient.phase === 'night' ? 0 : (CLOUD_COUNT[ambient.weather] ?? 3);
-    return Array.from({ length: count }, (_, i) => ({
-      top: 4 + rand() * 42,
-      x: rand() * 85,
-      scale: (ambient.weather === 'clear' ? 0.45 : 0.7) + rand() * 0.7,
-      duration: 90 + rand() * 110,
-      delay: -rand() * 200,
-      opacity: 0.55 + rand() * 0.4,
-      flip: rand() < 0.5,
-      shape: i % 3,
-    }));
-  });
-
-  function seeded(seed: number) {
-    let s = seed % 2147483647;
-    if (s <= 0) s += 2147483646;
-    return () => (s = (s * 16807) % 2147483647) / 2147483647;
-  }
-
   const overcast = $derived(['overcast', 'drizzle', 'rain', 'thunder'].includes(ambient.weather));
+  const starry = $derived(ambient.phase === 'night' && ['clear', 'cloudy'].includes(ambient.weather));
+
+  // 两幅灰度云图共用一组从背光面到受光边缘的色阶，保留原始透明度。
+  const tones = {
+    day:   [0x4474be, 0x76a2df, 0xa9caf3, 0xcfe6fc, 0xf3faff, 0xfffefa],
+    dawn:  [0x484880, 0x7a72ad, 0xb298c8, 0xe2b6c7, 0xffd4bd, 0xfff4d7],
+    dusk:  [0x342d6f, 0x644386, 0x994e83, 0xc96181, 0xfa985f, 0xffeba8],
+    night: [0x060c28, 0x0e193d, 0x1d2e62, 0x2b4582, 0x435e9e, 0x84ace3],
+  };
+  const channel = (phase: Ambient['phase'], shift: number) =>
+    tones[phase].map((color) => ((color >> shift) & 255) / 255).join(' ');
 </script>
 
 <div
@@ -225,84 +225,60 @@
   data-phase={ambient.phase}
   data-weather={ambient.weather}
   class:overcast
-  style="--mx: {mx}; --my: {my}"
+  class:paused={!moving}
   onpointermove={onPointer}
-  onpointerleave={() => {
-    mx = 0;
-    my = 0;
-    field?.pointerLeave();
-  }}
+  onpointerleave={resetPointer}
   role="presentation"
 >
-  <!-- 天 -->
-  <div class="layer heaven" aria-hidden="true"></div>
-
-  <!-- 日月轨迹 -->
-  <div class="layer orbit-box" aria-hidden="true">
-    <svg class="orbit" viewBox="0 0 400 200" preserveAspectRatio="xMidYMax meet">
+  <div class="scene" aria-hidden="true">
+    <svg width="0" height="0">
       <defs>
-        <radialGradient id="sky-sun-glow">
-          <stop offset="0" stop-color="var(--sun-glow)" stop-opacity="0.75" />
-          <stop offset="1" stop-color="var(--sun-glow)" stop-opacity="0" />
-        </radialGradient>
-        <linearGradient id="sky-trail" x1="0" x2="1">
-          <stop offset="0" stop-color="var(--trail)" stop-opacity="0.05" />
-          <stop offset="1" stop-color="var(--trail)" stop-opacity="0.9" />
-        </linearGradient>
+        <filter id="{id}-tint" color-interpolation-filters="sRGB" x="0" y="0" width="100%" height="100%">
+          <feComponentTransfer>
+            <feFuncR type="table" tableValues={channel(ambient.phase, 16)} />
+            <feFuncG type="table" tableValues={channel(ambient.phase, 8)} />
+            <feFuncB type="table" tableValues={channel(ambient.phase, 0)} />
+          </feComponentTransfer>
+        </filter>
       </defs>
-      <path
-        class="track"
-        d="M{ARC.cx - ARC.rx} {ARC.cy}A{ARC.rx} {ARC.ry} 0 0 1 {ARC.cx + ARC.rx} {ARC.cy}"
-        fill="none"
-      />
-      <path class="trail" d={traveled} fill="none" stroke="url(#sky-trail)" />
-      <g transform="translate({bodyPos.x.toFixed(1)} {bodyPos.y.toFixed(1)})">
-        {#if body.kind === 'sun'}
-          <circle r="46" fill="url(#sky-sun-glow)" class="pulse" />
-          <circle r="13" class="sun" />
-        {:else}
-          <circle r="34" fill="url(#sky-sun-glow)" opacity="0.6" />
-          <circle r="11" class="moon-dark" />
-          <path d={moonPath(moonPhase, 11)} class="moon" />
-        {/if}
-      </g>
     </svg>
-  </div>
 
-  <!-- 粒子：星、风、雨、雪、闪光 -->
-  <canvas class="layer particles" bind:this={canvas} aria-hidden="true"></canvas>
+    {#if starry}
+      <img class="galaxy" src={galaxy} alt="" />
+    {/if}
+    {#if ambient.phase !== 'night' || ambient.weather !== 'clear'}
+      <div class="cirrus" style:mask-image="url({cirrus})"></div>
+    {/if}
+    <!-- 星与风远在云后，降水时再把同一块画布提到最前面。 -->
+    <canvas class="particles" bind:this={canvas}></canvas>
+    <img class="bank ridge" src={ridge} alt="" style:filter="url(#{id}-tint)" />
 
-  <!-- 云 -->
-  <div class="layer clouds" aria-hidden="true">
-    {#each clouds as c}
-      <svg
-        class="cloud"
-        viewBox="0 0 220 90"
-        style="top: {c.top}%; --x: {c.x}; --s: {c.scale}; --d: {c.duration}s; --delay: {c.delay}s; opacity: {c.opacity}; {c.flip ? 'scale: -1 1;' : ''}"
-      >
-        {#if c.shape === 0}
-          <path d="M28 80c-15 0-24-9-24-20s10-20 22-19c3-14 16-24 31-22 7-14 24-21 40-15 12-12 34-12 46 2 16-4 33 6 35 22 16 1 26 11 26 25 0 15-12 27-27 27z" />
-        {:else if c.shape === 1}
-          <path d="M20 82c-10 0-16-7-16-15 0-9 8-16 18-15 2-11 13-18 24-15 6-10 19-14 30-9 9-8 24-7 31 4 12-2 23 6 23 18 9 1 15 8 15 16 0 9-7 16-16 16z" />
-        {:else}
-          <path d="M40 82c-20 0-34-9-34-21s15-21 32-19c5-10 18-16 31-12 11-12 35-14 50-2 13-6 31-1 37 12 18 0 32 9 32 21 0 12-13 21-30 21z" />
-        {/if}
+    <!-- 光源、弧线与天体都用同一坐标系，日月本身保持正圆。 -->
+    <div class="orbit">
+      <div class="light" style:left="{light.x / 4}%" style:top="{light.y / 2}%"></div>
+      <svg class="path" viewBox="0 0 400 200" preserveAspectRatio="none">
+        <defs>
+          <linearGradient id="{id}-trail">
+            <stop offset="0" stop-color="currentColor" stop-opacity="0.16" />
+            <stop offset="1" stop-color="currentColor" stop-opacity="0.96" />
+          </linearGradient>
+        </defs>
+        <path class="track" d="{arcStart} {ARC.cx + ARC.rx} {ARC.cy}" />
+        <path class="trail" d="{arcStart} {bodyPos.x} {bodyPos.y}" stroke="url(#{id}-trail)" />
       </svg>
-    {/each}
+      <div class="body" class:moon={body.kind === 'moon'} style:left="{bodyPos.x / 4}%" style:top="{bodyPos.y / 2}%">
+        {#if body.kind === 'moon'}
+          <svg viewBox="-11 -11 22 22">
+            <path d={moonPath(moonPhase, 11)} fill="currentColor" />
+          </svg>
+        {/if}
+      </div>
+    </div>
+
+    <img class="bank near" src={near} alt="" style:filter="url(#{id}-tint)" />
+    <div class="veil"></div>
   </div>
-
-  <!-- 云海：三层，越近越大越亮，视差越强 -->
-  <svg class="layer sea back" viewBox="0 0 1600 200" preserveAspectRatio="none" aria-hidden="true">
-    <path d="M0 200V96C70 70 150 74 214 92 268 62 360 58 420 86 488 60 580 64 640 92 720 70 800 72 860 96 930 66 1030 62 1090 90 1160 64 1250 66 1310 94 1380 70 1470 70 1530 92 1560 84 1580 86 1600 90V200Z" />
-  </svg>
-  <svg class="layer sea mid" viewBox="0 0 1600 200" preserveAspectRatio="none" aria-hidden="true">
-    <path d="M0 200V128C60 100 150 98 210 124 270 92 380 90 440 120 520 94 610 96 670 126 740 98 840 96 900 124 980 92 1080 94 1140 124 1210 100 1300 98 1370 126 1440 102 1530 100 1600 122V200Z" />
-  </svg>
-  <svg class="layer sea front" viewBox="0 0 1600 200" preserveAspectRatio="none" aria-hidden="true">
-    <path d="M0 200V160C80 130 190 128 260 154 340 124 460 122 530 152 610 128 720 126 790 156 870 126 990 124 1060 152 1140 128 1250 128 1320 156 1400 132 1510 130 1600 150V200Z" />
-  </svg>
-
-  <div class="layer veil" aria-hidden="true"></div>
+  <div class="shade" aria-hidden="true"></div>
 
   <!-- 文字 -->
   <div class="info">
@@ -322,227 +298,255 @@
     </div>
     {#if report?.sun}
       <p class="sun-line tabular">
-        日出 {hhmm(report.sun.sunrise)}<span class="dot">·</span>日落 {hhmm(report.sun.sunset)}<span class="dot">·</span>{until}
+        日出 {hhmm(report.sun.sunrise)}<span class="dot">·</span>日落 {hhmm(report.sun.sunset)}
+        <span class="until"><span class="dot">·</span>{until}</span>
       </p>
     {/if}
   </div>
 </div>
 
 <style>
-  /*
-   * 配色按时段。天顶 → 中段 → 地平线三段，再加远山、城市、近景三层由浅到深。
-   * 这是一扇「窗」，颜色跟着真实的天，不随站点亮暗主题反转。
-   */
   .sky {
-    --top: #2f6fd6;
-    --mid: #6ea6ee;
-    --horizon: #cfe4fb;
-    --sea-back: #cfe2fb;
-    --sea-mid: #e4effd;
-    --sea-front: #f7fbff;
-    --cloud: #ffffff;
-    --sun: #fff8de;
-    --sun-glow: #fff1b8;
-    --trail: #ffffff;
-    --ink: #ffffff;
-
+    --mx: 0;
+    --my: 0;
+    --top: #084bb2;
+    --mid: #2698ec;
+    --horizon: #bcf0ff;
+    --glow: #fff5bb;
+    --disc: #fffef3;
+    --haze: #e0f6ff;
+    --ray: 255 254 229;
+    --shade: 3 42 108;
     position: absolute;
     inset: 0;
     overflow: hidden;
-    border-radius: inherit;
-    color: var(--ink);
     isolation: isolate;
+    border-radius: inherit;
+    container-type: inline-size;
+    color: white;
   }
   .sky[data-phase='dawn'] {
-    --top: #34437f;
-    --mid: #8a7cba;
-    --horizon: #f6bfa2;
-    --sea-back: #b9a6cf;
-    --sea-mid: #e3bcc4;
-    --sea-front: #fbd8cc;
-    --cloud: #fbd9d6;
-    --sun: #ffe3c2;
-    --sun-glow: #ffb98a;
-    --trail: #ffe6d2;
+    --top: #384d97;
+    --mid: #a298d6;
+    --horizon: #ffbd9e;
+    --glow: #ffad70;
+    --disc: #fff9d9;
+    --haze: #ffd9c0;
+    --ray: 255 222 189;
+    --shade: 33 29 91;
   }
   .sky[data-phase='dusk'] {
-    --top: #2a2766;
-    --mid: #87509a;
-    --horizon: #f7a06c;
-    --sea-back: #9a6a9e;
-    --sea-mid: #d08a96;
-    --sea-front: #f6b08e;
-    --cloud: #f8b9a6;
-    --sun: #ffd9a8;
-    --sun-glow: #ff9a5c;
-    --trail: #ffd2b8;
+    --top: #292968;
+    --mid: #995297;
+    --horizon: #ff9860;
+    --glow: #ff863b;
+    --disc: #fff5bd;
+    --haze: #ffb28a;
+    --ray: 255 181 110;
+    --shade: 37 21 84;
   }
   .sky[data-phase='night'] {
-    --top: #050b1f;
-    --mid: #0f1d45;
-    --horizon: #2a3f74;
-    --sea-back: #1d2b55;
-    --sea-mid: #26386a;
-    --sea-front: #33477e;
-    --cloud: #34436d;
-    --sun: #f3f0e4;
-    --sun-glow: #c8d6ff;
-    --trail: #c8d6ff;
+    --top: #040922;
+    --mid: #10265b;
+    --horizon: #667dc2;
+    --glow: #9cbdff;
+    --haze: #92b5ff;
+    --ray: 165 199 255;
+    --shade: 3 9 36;
   }
-
-  .layer {
+  .scene,
+  .particles,
+  .shade,
+  .veil,
+  .path {
     position: absolute;
     inset: 0;
     width: 100%;
     height: 100%;
     pointer-events: none;
   }
-  .heaven {
+  .scene {
     background:
-      radial-gradient(90% 70% at 72% 100%, color-mix(in oklab, var(--horizon) 60%, transparent), transparent 70%),
-      linear-gradient(180deg, var(--top) 0%, var(--mid) 58%, var(--horizon) 100%);
-    transition: background 1.2s ease;
+      radial-gradient(75% 59% at 70% 94%, var(--haze), transparent 86%),
+      linear-gradient(var(--top), var(--mid) 44%, var(--horizon) 80%);
+    isolation: isolate;
+  }
+  .galaxy,
+  .cirrus,
+  .bank {
+    position: absolute;
+    max-width: none;
+    transition: transform 850ms var(--ease-out-expo);
+  }
+  .galaxy {
+    inset: -2%;
+    width: 104%;
+    height: 104%;
+    mix-blend-mode: screen;
+    transform: translate(calc(var(--mx) * -5px), calc(var(--my) * -3px));
+  }
+  .cirrus {
+    inset: -19% -14% 13%;
+    mask-size: 100% 100%;
+    background: var(--haze);
+    opacity: 0.48;
+    animation: drift 53s ease-in-out infinite alternate;
+  }
+  .bank {
+    --drift: 2.9%;
+    width: 116%;
+    left: -8%;
+    bottom: -5%;
+    transform: translate(calc(var(--mx) * var(--depth)), calc(var(--my) * var(--depth) * 0.5));
+    animation: drift 41s -16s ease-in-out infinite alternate;
+  }
+  .ridge {
+    --depth: -16px;
+    height: 83%;
+    opacity: 0.84;
+  }
+  .near {
+    --depth: -38px;
+    --drift: 3.9%;
+    height: 47%;
+    animation-duration: 29s;
+    animation-delay: -13s;
   }
 
-  /* 日月轨迹：桌面在右侧，窄屏也在右上，不压文字。 */
-  .orbit-box {
-    inset: 9% 4% auto auto;
-    width: min(46%, 34rem);
-    height: 64%;
-    transform: translate(calc(var(--mx) * -6px), calc(var(--my) * -4px));
-    transition: transform 600ms var(--ease-out-expo);
-  }
   .orbit {
-    width: 100%;
-    height: 100%;
+    position: absolute;
+    inset: 9% 7.5% 25% 44%;
+    transform: translate(calc(var(--mx) * -7px), calc(var(--my) * -4px));
+    transition: transform 850ms var(--ease-out-expo);
+  }
+  .light {
+    position: absolute;
+    width: 168%;
+    aspect-ratio: 1;
+    translate: -50% -50%;
+    background: radial-gradient(
+      closest-side,
+      var(--disc),
+      rgb(var(--ray) / 0.54) 8%,
+      rgb(var(--ray) / 0.21) 27%,
+      rgb(var(--ray) / 0.08) 52%,
+      transparent
+    );
+    mix-blend-mode: screen;
+  }
+  /* 有明有暗的扇形光束，靠近光源和远离光源时都渐隐。 */
+  .light::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: conic-gradient(
+      from 12deg, transparent, rgb(var(--ray) / 0.13) 5deg, transparent 9deg,
+      transparent 75deg, rgb(var(--ray) / 0.17) 83deg, transparent 92deg,
+      transparent 116deg, rgb(var(--ray) / 0.17) 120deg, transparent 122deg,
+      transparent 147deg, rgb(var(--ray) / 0.19) 156deg, transparent 170deg,
+      transparent 187deg, rgb(var(--ray) / 0.23) 193deg, transparent 196deg,
+      rgb(var(--ray) / 0.28) 202deg, transparent 209deg, rgb(var(--ray) / 0.09) 213deg,
+      transparent 215deg, rgb(var(--ray) / 0.24) 239deg, transparent 245deg,
+      transparent 257deg, rgb(var(--ray) / 0.14) 259deg, transparent 262deg,
+      transparent 275deg, rgb(var(--ray) / 0.21) 288deg, transparent 304deg,
+      rgb(var(--ray) / 0.1) 315deg, transparent 319deg, transparent
+    );
+    mask-image: radial-gradient(closest-side, transparent, black 20%, transparent);
+    animation: shimmer 14s ease-in-out alternate infinite;
+  }
+  [data-phase='night'] .light {
+    width: 89%;
+    opacity: 0.48;
+  }
+  [data-phase='night'] .light::after {
+    display: none;
+  }
+  .path {
+    color: var(--disc);
     overflow: visible;
+    fill: none;
+    stroke-linecap: round;
+  }
+  .path path {
+    vector-effect: non-scaling-stroke;
   }
   .track {
-    stroke: var(--trail);
-    stroke-opacity: 0.32;
-    stroke-width: 1.2;
-    stroke-dasharray: 2 6;
-    stroke-linecap: round;
-    vector-effect: non-scaling-stroke;
+    stroke: currentColor;
+    stroke-opacity: 0.56;
+    stroke-width: 1.3;
+    stroke-dasharray: 1 6;
   }
   .trail {
-    stroke-width: 2;
-    stroke-linecap: round;
-    vector-effect: non-scaling-stroke;
+    stroke-width: 1.55;
   }
-  .sun {
-    fill: var(--sun);
-    filter: drop-shadow(0 0 6px var(--sun-glow));
+  .body {
+    position: absolute;
+    width: clamp(20px, 3.4cqw, 40px);
+    aspect-ratio: 1;
+    border-radius: 50%;
+    translate: -50% -50%;
+    background: var(--disc);
+    box-shadow:
+      0 0 12px 3px var(--glow),
+      0 0 48px 13px var(--glow);
   }
-  .pulse {
-    transform-origin: center;
-    transform-box: fill-box;
-    animation: pulse 5s ease-in-out infinite;
+  .body.moon {
+    width: clamp(17px, 2.8cqw, 32px);
+    background: #475a89;
+    color: #fffef5;
+    box-shadow: 0 0 26px rgb(184 209 255 / 0.55);
   }
-  .moon {
-    fill: var(--sun);
-    filter: drop-shadow(0 0 5px rgb(220 230 255 / 0.6));
-  }
-  .moon-dark {
-    fill: #ffffff;
-    opacity: 0.08;
+  .moon svg {
+    filter: drop-shadow(0 0 4px rgb(223 234 255 / 0.75));
   }
 
-  .particles {
+  /* 厚云收敛光束和色彩。雨雪粒子留在最前面，雾与云海交界处最厚。 */
+  [data-weather='cloudy'] .galaxy {
+    opacity: 0.42;
+  }
+  [data-weather='cloudy'] .cirrus,
+  .overcast .cirrus {
+    opacity: 0.82;
+  }
+  .overcast .particles,
+  [data-weather='snow'] .particles {
     z-index: 1;
   }
-
-  .clouds {
-    z-index: 2;
-    container-type: size;
+  .overcast .scene {
+    filter: saturate(0.42) brightness(0.83);
   }
-  .cloud {
-    position: absolute;
-    left: 0;
-    width: calc(15rem * var(--s));
-    fill: var(--cloud);
-    filter: blur(0.5px);
-    animation: drift var(--d) linear infinite;
-    animation-delay: var(--delay);
+  .overcast .light,
+  [data-weather='fog'] .light,
+  [data-weather='snow'] .light {
+    opacity: 0.16;
   }
-  .overcast .cloud {
-    fill: color-mix(in oklab, var(--cloud) 55%, #6b7487);
+  [data-weather='fog'] .veil {
+    background: linear-gradient(transparent, var(--haze) 80%);
+    opacity: 0.65;
   }
-
-  .sea {
-    z-index: 3;
-    top: auto;
-    bottom: 0;
-    transition: transform 700ms var(--ease-out-expo);
+  [data-weather='snow'] .scene {
+    filter: saturate(0.62);
   }
-  .sea path {
-    transition: fill 1.2s ease;
+  .shade {
+    background: radial-gradient(
+      ellipse 460px 90% at 11% 44%,
+      rgb(var(--shade) / 0.48), rgb(var(--shade) / 0.59) 48%, transparent 88%
+    );
   }
-  .back {
-    height: 34%;
-    opacity: 0.75;
-    filter: blur(3px);
-    transform: translateX(calc(var(--mx) * -5px));
-    animation: swell 14s ease-in-out infinite;
+  [data-phase='night'] .shade {
+    opacity: 0.68;
   }
-  .back path {
-    fill: var(--sea-back);
-  }
-  .mid {
-    height: 26%;
-    opacity: 0.85;
-    filter: blur(1.5px);
-    transform: translateX(calc(var(--mx) * -10px));
-    animation: swell 11s ease-in-out infinite reverse;
-  }
-  .mid path {
-    fill: var(--sea-mid);
-  }
-  .front {
-    height: 19%;
-    transform: translateX(calc(var(--mx) * -18px));
-    animation: swell 9s ease-in-out infinite;
-  }
-  .front path {
-    fill: var(--sea-front);
-  }
-  .overcast .sea path {
-    fill: color-mix(in oklab, var(--sea-mid) 50%, #7c8698);
-  }
-
-  /* 阴雨天的灰幕、雾的地面雾带。 */
-  .veil {
-    z-index: 4;
-    background: transparent;
-    transition: background 1.2s ease;
-  }
-  .sky[data-weather='cloudy'] .veil {
-    background: linear-gradient(180deg, rgb(150 165 190 / 0.18), transparent 70%);
-  }
-  .overcast .veil {
-    background: linear-gradient(180deg, rgb(110 122 145 / 0.5), rgb(110 122 145 / 0.2));
-  }
-  .sky[data-phase='night'].overcast .veil {
-    background: linear-gradient(180deg, rgb(20 25 38 / 0.55), rgb(20 25 38 / 0.25));
-  }
-  .sky[data-weather='fog'] .veil {
-    background: linear-gradient(180deg, rgb(220 226 236 / 0.15), rgb(220 226 236 / 0.7) 85%);
-  }
-  .sky[data-phase='night'][data-weather='fog'] .veil {
-    background: linear-gradient(180deg, rgb(60 70 95 / 0.15), rgb(70 80 105 / 0.65) 85%);
-  }
-  .sky[data-weather='snow'] .veil {
-    background: linear-gradient(180deg, rgb(200 212 230 / 0.3), rgb(235 240 250 / 0.25));
+  [data-weather='fog'] .shade {
+    opacity: 1;
   }
 
   /* ── 文字 ── */
   .info {
     position: absolute;
-    z-index: 5;
     top: 0;
     left: 0;
     padding: clamp(1.1rem, 3.4vw, 2.4rem) clamp(1.25rem, 4vw, 3rem);
-    text-shadow: 0 1px 12px rgb(0 0 0 / 0.25);
+    text-shadow: 0 1px 5px rgb(4 18 58 / 0.24), 0 2px 18px rgb(3 11 38 / 0.18);
   }
   .label {
     display: inline-flex;
@@ -550,7 +554,7 @@
     gap: 0.35rem;
     font-size: 0.8125rem;
     letter-spacing: 0.04em;
-    opacity: 0.85;
+    opacity: 0.94;
   }
   .time {
     margin-top: 0.15rem;
@@ -562,7 +566,7 @@
   .sub {
     margin-top: 0.55rem;
     font-size: 0.9375rem;
-    opacity: 0.88;
+    opacity: 0.95;
   }
   .dot {
     margin-inline: 0.45em;
@@ -592,57 +596,76 @@
   .sun-line {
     margin-top: 0.35rem;
     font-size: 0.8125rem;
-    opacity: 0.8;
   }
 
-  @media (width < 40rem) {
-    .orbit-box {
-      inset: 6% 3% auto auto;
-      width: 52%;
-      height: 42%;
+  @container (640px <= width < 960px) {
+    .shade {
+      background: radial-gradient(ellipse 340px 90% at 8% 44%, rgb(var(--shade) / 0.59) 43%, transparent 88%);
+    }
+    .until {
+      display: block;
+      margin-top: 0.1rem;
+    }
+    .until .dot {
+      display: none;
+    }
+    .ridge {
+      height: 74%;
+    }
+  }
+
+  @container (width < 640px) {
+    .orbit {
+      inset: 11% 6.5% 39% max(50%, 162px);
+    }
+    .ridge {
+      --depth: -10px;
+      height: 53%;
+    }
+    .near {
+      --depth: -22px;
+      height: 37%;
+    }
+    .bank {
+      width: 142%;
+      left: -13%;
     }
     .sun-line {
       display: none;
     }
+    .shade {
+      background: radial-gradient(ellipse 78% 104% at 10% 43%, rgb(var(--shade) / 0.59) 37%, transparent 82%);
+    }
+    .galaxy {
+      left: -11%;
+      width: 133%;
+    }
+    .sub {
+      font-size: 0.8125rem;
+    }
+    .trail {
+      stroke-width: 1.2;
+    }
   }
 
   @keyframes drift {
-    from {
-      transform: translateX(-100%);
-    }
-    to {
-      transform: translateX(100cqw);
-    }
+    from { translate: calc(-1 * var(--drift, 9%)) 0; }
+    to { translate: var(--drift, 9%) 2%; }
   }
-  /* 云海的起伏：很慢地上下浮一点，三层节奏错开。 */
-  @keyframes swell {
-    0%,
-    100% {
-      translate: 0 0;
-    }
-    50% {
-      translate: 0 4%;
-    }
+  @keyframes shimmer {
+    from { rotate: -4deg; opacity: 0.54; }
+    to { rotate: 3deg; opacity: 1; }
   }
-  @keyframes pulse {
-    0%,
-    100% {
-      transform: scale(0.92);
-      opacity: 0.85;
-    }
-    50% {
-      transform: scale(1.08);
-      opacity: 1;
-    }
+  .paused .bank,
+  .paused .cirrus,
+  .paused .light::after {
+    animation-play-state: paused;
   }
   @media (prefers-reduced-motion: reduce) {
-    .cloud,
-    .pulse,
-    .sea {
-      animation: none !important;
-    }
-    .cloud {
-      transform: translateX(calc(var(--x) * 1cqw));
+    .bank,
+    .cirrus,
+    .light::after {
+      animation: none;
     }
   }
 </style>

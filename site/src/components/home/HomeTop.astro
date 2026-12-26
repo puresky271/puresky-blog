@@ -15,7 +15,7 @@ import type { Illustration, Post } from '@/lib/content';
 import { withBase } from '@/lib/format';
 
 import HomeStage from './stage/HomeStage.svelte';
-import type { StageImage } from './stage/types';
+import type { StageImage, StageSource } from './stage/types';
 import TerminalCard from './TerminalCard.svelte';
 
 interface Props {
@@ -27,23 +27,23 @@ interface Props {
 
 const { avatar, status, illustrations, latest } = Astro.props;
 
-// 舞台图片在构建期优化成 1600 宽，featured 的排第一张。
-const ordered = [...illustrations.filter((i) => i.data.featured), ...illustrations.filter((i) => !i.data.featured)];
-const builtImages: StageImage[] = await Promise.all(
-  ordered.map(async (item) => {
-    const main = await getImage({ src: item.data.image, width: 1600 });
-    const night = item.data.imageDark ? await getImage({ src: item.data.imageDark, width: 1600 }) : null;
-    return {
-      id: item.id,
-      title: item.data.title,
-      alt: item.data.alt,
-      src: main.src,
-      srcNight: night?.src ?? null,
-      width: Number(main.attributes.width ?? item.data.image.width),
-      height: Number(main.attributes.height ?? item.data.image.height),
-    };
-  })
-);
+async function stageSource(src: ImageMetadata): Promise<StageSource> {
+  const width = Math.min(1600, src.width);
+  const image = await getImage({ src, width, widths: src.format === 'svg' ? undefined : [480, 720, 960, 1152, 1360, 1600] });
+  const full = { src: image.src, width, height: Number(image.attributes.height) };
+  if (!image.srcSet.attribute) return full;
+
+  // cover 会裁掉宽图的两侧，按裁切前的宽度选图。断点对应舞台内容宽 640 / 1024 加版心内边距和边框。
+  const scale = (ratio: number) => Math.max(1, src.width / src.height / ratio).toFixed(3);
+  const sizes = [
+    `(min-width: 1090px) calc((min(100vw, 1200px) - 64px) * ${scale(21 / 8)})`,
+    `(min-width: 48rem) calc((100vw - 64px) * ${scale(2)})`,
+    `(min-width: 674px) calc((100vw - 32px) * ${scale(2)})`,
+    `calc((100vw - 32px) * ${scale(4 / 3)})`,
+  ].join(', ');
+  return { ...full, srcset: image.srcSet.attribute, sizes };
+}
+
 /*
  * 本机专用的首页插画：放在 src/assets/local/home.*（已 gitignore，不进公开仓库）。
  * 本地构建和从本机直接上传的部署会带上它；仓库里没有这张图的构建（CI、别人 clone）自动回退到上面的插画。
@@ -51,20 +51,18 @@ const builtImages: StageImage[] = await Promise.all(
 const localHome = Object.values(
   import.meta.glob<{ default: ImageMetadata }>('/src/assets/local/home.{png,jpg,jpeg,webp,avif}', { eager: true })
 )[0]?.default;
-const localImage = localHome ? await getImage({ src: localHome, width: 1600 }) : null;
-const images: StageImage[] = localImage
-  ? [
-      {
-        id: 'local-home',
-        title: '本地首页插画',
-        alt: 'anon，飞！',
-        src: localImage.src,
-        srcNight: null,
-        width: Number(localImage.attributes.width ?? localHome!.width),
-        height: Number(localImage.attributes.height ?? localHome!.height),
-      },
-    ]
-  : builtImages;
+const ordered = [...illustrations.filter((i) => i.data.featured), ...illustrations.filter((i) => !i.data.featured)];
+const images: StageImage[] = localHome
+  ? [{ id: 'local-home', title: '本地首页插画', alt: 'anon，飞！', day: await stageSource(localHome), night: null }]
+  : await Promise.all(
+      ordered.map(async ({ id, data }) => ({
+        id,
+        title: data.title,
+        alt: data.alt,
+        day: await stageSource(data.image),
+        night: data.imageDark ? await stageSource(data.imageDark) : null,
+      }))
+    );
 ---
 
 <section class="home-top" data-sky-host>

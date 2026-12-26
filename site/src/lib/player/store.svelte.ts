@@ -132,8 +132,14 @@ class Player {
 
   // ── 加载 ───────────────────────────────────────────────────────────────────
 
-  async load(): Promise<void> {
-    if (this.status !== 'idle') return;
+  // 预取、打开面板和直接播放可能紧接着发生，所有调用都要等同一批快照就绪。
+  #loading: Promise<void> | null = null;
+
+  load(): Promise<void> {
+    return this.#loading ??= this.#loadLibraries();
+  }
+
+  async #loadLibraries(): Promise<void> {
     this.status = 'loading';
     const saved = this.#saved();
     this.#restorePrefs(saved);

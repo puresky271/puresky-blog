@@ -201,7 +201,7 @@ const minutes = postMinutes(post);
   </article>
   )}
 
-  <PostEnhance />
+  <PostEnhance animations={post.rendered?.html.includes('data-animation=')} />
   <Lightbox />
 </Base>
 

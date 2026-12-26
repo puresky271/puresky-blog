@@ -73,7 +73,7 @@ const avatar = github?.user?.avatarUrl
     <SectionHeader title="此刻" id="now-title" href={withBase('/about/#activity')} linkLabel="关于与动态" />
     <div class="bento">
       <div class="area-clock">
-        <ClockCard client:load posts={calendar} />
+        <ClockCard client:visible={{ rootMargin: '400px' }} posts={calendar} />
       </div>
       <GitHubWidgets client:load snapshot={githubSlice} username={GITHUB.username} />
     </div>

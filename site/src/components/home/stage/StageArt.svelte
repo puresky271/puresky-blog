@@ -65,10 +65,24 @@
 </script>
 
 {#snippet picture(image: StageImage, eager: boolean)}
-  <img class="art-img" class:has-night={!!image.srcNight} src={image.src} alt={image.alt} width={image.width} height={image.height} loading={eager ? 'eager' : 'lazy'} decoding="async" data-zoom />
-  {#if image.srcNight}
-    <img class="art-img art-night" src={image.srcNight} alt={image.alt} width={image.width} height={image.height} loading="lazy" decoding="async" data-zoom />
-  {/if}
+  {#each image.night ? [image.day, image.night] : [image.day] as source, i}
+    <!-- 昼夜成对时让浏览器跳过 display:none 的那张，当前可见图仍给高优先级。 -->
+    <img
+      class="art-img"
+      class:has-night={i === 0 && !!image.night}
+      class:art-night={i === 1}
+      alt={image.alt}
+      loading={eager && !image.night ? 'eager' : 'lazy'}
+      fetchpriority={eager ? 'high' : 'auto'}
+      decoding="async"
+      sizes={source.sizes}
+      srcset={source.srcset}
+      src={source.src}
+      width={source.width}
+      height={source.height}
+      data-zoom={source.src}
+    />
+  {/each}
 {/snippet}
 
 <!-- 触摸滑动切换只是左右箭头按钮的补充，键盘用户用箭头按钮操作。 -->

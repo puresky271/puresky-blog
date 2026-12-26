@@ -41,7 +41,7 @@
     if (songKey) {
       await player.load();
       // 如果播放器当前还没有开始放别的歌，预先把当前曲目对准文章专属曲目（不自动出声，保持收敛圆盘态）
-      if (!player.started) {
+      if (player.featuredKey === songKey && !player.started) {
         const idx = player.libraries.local?.tracks.findIndex(
           (t) => t.key === songKey || t.id === songKey || t.name === songKey
         ) ?? -1;
@@ -55,9 +55,6 @@
 
   onMount(() => {
     void syncPostSong();
-    // 空闲时预取歌单，点开面板时就不用等。
-    const idle = window.requestIdleCallback ?? ((fn: () => void) => setTimeout(fn, 1200));
-    idle(() => void player.load());
 
     const onPageLoad = () => void syncPostSong();
     document.addEventListener('astro:page-load', onPageLoad);
@@ -82,7 +79,7 @@
   });
 
   async function open() {
-    await player.load();
+    void player.load();
     player.panelOpen = true;
     await tick();
     root?.querySelector<HTMLElement>('.panel button[aria-label="播放"], .panel button[aria-label="暂停"]')?.focus();
@@ -196,6 +193,8 @@
       type="button"
       class="fab card"
       bind:this={opener}
+      onpointerenter={() => void player.load()}
+      onfocus={() => void player.load()}
       onclick={() => (player.panelOpen ? close() : open())}
       aria-expanded={player.panelOpen}
       aria-label="打开音乐播放器"

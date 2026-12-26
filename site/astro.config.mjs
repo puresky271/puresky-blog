@@ -89,6 +89,13 @@ export default defineConfig({
   },
   vite: {
     plugins: [tailwindcss()],
+    build: {
+      // 正文衬线档和公式的小字体也按需加载，导语用的 600 字重沿用原有打包策略。
+      assetsInlineLimit: (file) => {
+        if (/noto-serif-sc-.*-600-normal\./.test(file)) return;
+        if (/\.woff2?$/i.test(file)) return false;
+      },
+    },
     resolve: {
       alias: {
         '@shared': fileURLToPath(new URL('../shared', import.meta.url)),

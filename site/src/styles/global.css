@@ -17,7 +17,8 @@
  *   --z-toast  70   轻提示
  */
 
-@import 'tailwindcss';
+/* 只从站点源码提取工具类，public/data 下的外站示例快照自带作用域样式。 */
+@import 'tailwindcss' source('../');
 @import '@fontsource-variable/geist';
 @import '@fontsource-variable/geist-mono';
 

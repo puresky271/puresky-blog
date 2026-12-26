@@ -97,7 +97,7 @@ export function withBase(path: string): string {
 
 export const postPath = (id: string) => withBase(`posts/${id}/`);
 /** 标签页用词表里的英文 slug，地址干净、不用转义。 */
-const TAG_SLUGS = new Map<string, string>(TAGS.map((t) => [t.name, t.slug]));
+const TAG_SLUGS = /* @__PURE__ */ new Map<string, string>(/* @__PURE__ */ TAGS.map((t) => [t.name, t.slug]));
 export const tagPath = (tag: string) => withBase(`tags/${TAG_SLUGS.get(tag) ?? encodeURIComponent(tag)}/`);
 export const categoryPath = (id: string) => withBase(`categories/${id}/`);
 export const subcategoryPath = (category: string, subcategory: string) => withBase(`categories/${category}/${subcategory}/`);

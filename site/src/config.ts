@@ -183,7 +183,7 @@ export const CATEGORIES = [
 ] as const;
 
 export type CategoryId = (typeof CATEGORIES)[number]['id'];
-export const CATEGORY_IDS = CATEGORIES.map((c) => c.id) as [CategoryId, ...CategoryId[]];
+export const CATEGORY_IDS = /* @__PURE__ */ CATEGORIES.map((c) => c.id) as [CategoryId, ...CategoryId[]];
 
 /** 二级分类。技术区按这里的路线顺序展示，已有 id 保留给旧链接和筛选参数。 */
 export const SUBCATEGORIES = [
@@ -225,9 +225,9 @@ export const SUBCATEGORIES = [
 ] as const;
 
 export type SubcategoryId = (typeof SUBCATEGORIES)[number]['id'];
-export const SUBCATEGORY_IDS = SUBCATEGORIES.map((c) => c.id) as [SubcategoryId, ...SubcategoryId[]];
-export const SUBCATEGORIES_BY_CATEGORY = Object.fromEntries(
-  CATEGORIES.map((category) => [category.id, SUBCATEGORIES.filter((item) => item.category === category.id)])
+export const SUBCATEGORY_IDS = /* @__PURE__ */ SUBCATEGORIES.map((c) => c.id) as [SubcategoryId, ...SubcategoryId[]];
+export const SUBCATEGORIES_BY_CATEGORY = /* @__PURE__ */ Object.fromEntries(
+  /* @__PURE__ */ CATEGORIES.map((category) => [category.id, SUBCATEGORIES.filter((item) => item.category === category.id)])
 ) as unknown as Record<CategoryId, readonly (typeof SUBCATEGORIES)[number][]>;
 
 /*
@@ -456,7 +456,7 @@ export const TAGS = [
 ] as const satisfies readonly { name: string; slug: string; group: TagGroupId; blurb: string }[];
 
 export type TagName = (typeof TAGS)[number]['name'];
-export const TAG_NAMES = TAGS.map((t) => t.name) as [TagName, ...TagName[]];
+export const TAG_NAMES = /* @__PURE__ */ TAGS.map((t) => t.name) as [TagName, ...TagName[]];
 
 /*
  * 系列：半受控词表。

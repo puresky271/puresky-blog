@@ -4,16 +4,21 @@
  * :::photo row 的左右切换按钮。
  * 没有 JS 时正文照常可读，这些都是锦上添花。
  */
+import ArticleAnimations from '@/components/animation/ArticleAnimations.svelte';
 import { iCheck, iCopy } from '@/lib/icons.generated';
+
+interface Props {
+  animations?: boolean;
+}
 
 const svg = (icon: { size: number; body: string }) =>
   `<svg width="15" height="15" viewBox="0 0 ${icon.size} ${icon.size}" aria-hidden="true">${icon.body}</svg>`;
 ---
 
 <template id="code-icons" data-copy={svg(iCopy)} data-check={svg(iCheck)}></template>
+{(Astro.props.animations ?? true) && <ArticleAnimations client:load />}
 
 <script>
-  import { mountAnimations } from '@/components/animation/mount';
   import { setupCodeCollapse } from '@/lib/code-collapse';
   import { setupPhotoStrip } from '@/lib/photo-strip';
   import { setupTerminals } from '@/lib/terminal';
@@ -148,12 +153,10 @@ const svg = (icon: { size: number; body: string }) =>
   enhanceCodeTabs();
   setupTerminals(document);
   enhancePhotoStrips();
-  void mountAnimations(document);
   document.addEventListener('astro:page-load', () => {
     enhanceCode();
     enhanceCodeTabs();
     setupTerminals(document);
     enhancePhotoStrips();
-    void mountAnimations(document);
   });
 </script>

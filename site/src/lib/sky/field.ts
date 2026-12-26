@@ -187,6 +187,18 @@ export class SkyField {
     this.meteors = [];
   }
 
+  /** 离开静态模式后，由调用方根据画布是否可见决定何时 start()。 */
+  setStill(still: boolean): void {
+    if (this.opts.still === still) return;
+    this.opts.still = still;
+    if (!still) return;
+    this.stop();
+    this.pointerLeave();
+    this.meteors.length = 0;
+    this.flash = 0;
+    this.render(0);
+  }
+
   setTheme(theme: Theme): void {
     if (theme === this.theme) return;
     this.theme = theme;
@@ -200,6 +212,9 @@ export class SkyField {
     const cloudChanged = CLOUD_COVER[scene.weather] !== CLOUD_COVER[this.scene.weather];
     this.scene = scene;
     this.mode = nextMode;
+    // 离开对应天气后这些效果不再逐帧衰减，不能把残影留在下一场景。
+    if (nextMode !== 'stars' || scene.weather !== 'clear') this.meteors.length = 0;
+    if (scene.weather !== 'thunder') this.flash = 0;
     // 形态变了整场重铺；只是强度变了就按新的目标数量增减。
     if (modeChanged) this.particles = [];
     this.populate();
@@ -238,7 +253,7 @@ export class SkyField {
   // ── 指针 ───────────────────────────────────────────────────────────────────
 
   pointerMove(x: number, y: number): void {
-    if (!this.opts.interactive) return;
+    if (!this.opts.interactive || this.opts.still) return;
     if (this.pointer.active) {
       this.pointer.vx = x - this.pointer.x;
       this.pointer.vy = y - this.pointer.y;

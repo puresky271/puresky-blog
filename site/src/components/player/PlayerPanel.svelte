@@ -26,8 +26,8 @@
   let { onclose }: { onclose: () => void } = $props();
 
   let tab = $state<'lyrics' | 'list'>('lyrics');
-  /** 列表里正在看的曲库，不一定是正在播的那个。 */
-  let listSource = $state<Source>(player.source);
+  /** 打开面板时快照可能还没返回。先跟随恢复的曲库，之后仍可手动切换。 */
+  let listSource = $derived<Source>(player.source);
   const listLibrary = $derived(player.libraries[listSource] ?? player.playlist);
   let lyricBox = $state<HTMLDivElement>();
   let listBox = $state<HTMLDivElement>();
